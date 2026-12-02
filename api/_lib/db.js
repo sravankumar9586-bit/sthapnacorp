@@ -59,6 +59,18 @@ CREATE TABLE IF NOT EXISTS watch_sources (
   matched      INTEGER NOT NULL DEFAULT 0,
   error        TEXT
 );
+CREATE TABLE IF NOT EXISTS prospects (
+  id           SERIAL PRIMARY KEY,
+  found_at     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  source       TEXT NOT NULL,
+  company_key  TEXT NOT NULL UNIQUE,
+  title        TEXT NOT NULL,
+  url          TEXT NOT NULL UNIQUE,
+  published_at TIMESTAMPTZ,
+  score        INTEGER NOT NULL DEFAULT 0,
+  brief        JSONB,
+  status       TEXT NOT NULL DEFAULT 'new'
+);
 CREATE TABLE IF NOT EXISTS providers (
   id            SERIAL PRIMARY KEY,
   created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW(),

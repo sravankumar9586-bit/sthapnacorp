@@ -4,6 +4,7 @@ const { isAdmin, safeEqual } = require('./_lib/auth');
 const { loadOverrides } = require('./_lib/overrides');
 const { runWatch } = require('./_lib/watch');
 const { reassignStale } = require('./_lib/market');
+const { findClients, emailHtml } = require('./_lib/prospects');
 const D = require('../assets/deadlines.js');
 
 const SITE = process.env.SITE_URL || 'https://www.sthapnacorp.com';
@@ -44,9 +45,26 @@ module.exports = async function (req, res) {
   // Orders a professional did not accept in time move to the next match.
   await reassignStale().catch((err) => console.error('stale orders failed:', err.message));
 
-  // Follow-up agent: nobody should wait on us. Every enquiry, order or expert application that has not been
+  // Follow-up agent: nobody should wait on us. Every enquiry or order that has not been
   // touched is listed for the owner each morning, oldest first, with one-tap call and WhatsApp links.
   await followUpDigest().catch((err) => console.error('follow-up digest failed:', err.message));
+
+  // Client-finding agent: businesses that need company-secretarial work right now, with a note to send yourself.
+  let prospects = 0;
+  try {
+    const found = await findClients();
+    prospects = found.length;
+    if (found.length) {
+      await mail.send({
+        to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
+        subject: `Clients to chase today: ${found.length} new`,
+        html: mail.layout('Clients to chase today', `
+          <p>These businesses showed a need for company-secretarial work in the last few days. Check each one at its source before you write. Nothing has been sent to them.</p>
+          ${emailHtml(found, mail.esc)}
+          ${found.length > 8 ? `<p style="font-size:14px;color:#7E786F">${found.length - 8} more were found and saved.</p>` : ''}`),
+      }).catch((err) => console.error('client digest failed:', err.message));
+    }
+  } catch (err) { console.error('client finding failed:', err.message); }
 
   // 2. Apply approved extensions before working out reminders.
   await loadOverrides();
@@ -109,7 +127,7 @@ module.exports = async function (req, res) {
     }).catch((err) => console.error('digest failed:', err.message));
   }
 
-  return res.status(200).json({ ok: true, subscribers: subs.length, emails, failures, announcements: watched, date: D.iso(today) });
+  return res.status(200).json({ ok: true, subscribers: subs.length, emails, failures, announcements: watched, prospects, date: D.iso(today) });
 };
 
 function waLink(mobile) {
@@ -129,10 +147,7 @@ async function followUpDigest() {
   const orders = (await query(
     "SELECT id, ref, created_at, name, mobile, service, city, status FROM orders WHERE status IN ('new','unassigned') AND created_at < NOW() - INTERVAL '2 hours' ORDER BY created_at"
   )).rows;
-  const experts = (await query(
-    "SELECT id, created_at, name, qualification, city FROM providers WHERE status = 'pending' ORDER BY created_at"
-  )).rows;
-  if (!leads.length && !orders.length && !experts.length) return;
+  if (!leads.length && !orders.length) return;
 
   const e = mail.esc;
   const source = (u) => {
@@ -145,12 +160,10 @@ async function followUpDigest() {
     ${l.message ? `<br><span style="font-size:14px">${e(String(l.message).slice(0, 300))}</span>` : ''}</li>`).join('');
   const orderRows = orders.map((o) => `<li style="margin-bottom:10px"><strong>${e(o.ref || '#' + o.id)}</strong> · ${e(o.name)} — ${e(o.service)} (${e(o.city || '')})<br>
     <span style="font-size:13px;color:#9B1C1C">no expert yet, waiting ${ageText(o.created_at)}</span> · <a href="tel:${e(o.mobile)}">Call</a> · <a href="${waLink(o.mobile)}">WhatsApp</a></li>`).join('');
-  const expertRows = experts.map((p) => `<li>${e(p.name)} · ${e(p.qualification || '')} · ${e(p.city || '')} <span style="font-size:13px;color:#7E786F">(applied ${ageText(p.created_at)} ago)</span></li>`).join('');
 
   const parts = [];
   if (leads.length) parts.push(`${leads.length} enquir${leads.length === 1 ? 'y' : 'ies'}`);
   if (orders.length) parts.push(`${orders.length} order${orders.length === 1 ? '' : 's'} without an expert`);
-  if (experts.length) parts.push(`${experts.length} expert${experts.length === 1 ? '' : 's'} awaiting approval`);
 
   await mail.send({
     to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
@@ -158,7 +171,6 @@ async function followUpDigest() {
     html: mail.layout('Follow up today', `
       ${leads.length ? `<h2 style="font-size:17px;margin:0 0 8px">Clients waiting for a call back</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">Call them, then mark each one contacted in the admin panel so it drops off this list.</p><ul style="padding-left:18px">${leadRows}</ul>` : ''}
       ${orders.length ? `<h2 style="font-size:17px;margin:18px 0 8px">Orders with no expert</h2><ul style="padding-left:18px">${orderRows}</ul>` : ''}
-      ${experts.length ? `<h2 style="font-size:17px;margin:18px 0 8px">Experts awaiting approval</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">The sign-up email promised a decision within two working days. Orders can only be routed to approved experts.</p><ul style="padding-left:18px">${expertRows}</ul>` : ''}
       <p><a href="${SITE}/admin">Open admin panel</a></p>`),
   });
 }

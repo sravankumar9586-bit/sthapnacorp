@@ -166,4 +166,4 @@ async function runWatch() {
   return results.flat();
 }
 
-module.exports = { SOURCES, runWatch, parseRss, parseHtml, suggest, CHANGE_RE, TOPIC_RE };
+module.exports = { SOURCES, runWatch, parseRss, parseHtml, fetchText, suggest, CHANGE_RE, TOPIC_RE };
