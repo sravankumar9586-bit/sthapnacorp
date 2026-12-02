@@ -44,6 +44,10 @@ module.exports = async function (req, res) {
   // Orders a professional did not accept in time move to the next match.
   await reassignStale().catch((err) => console.error('stale orders failed:', err.message));
 
+  // Follow-up agent: nobody should wait on us. Every enquiry, order or expert application that has not been
+  // touched is listed for the owner each morning, oldest first, with one-tap call and WhatsApp links.
+  await followUpDigest().catch((err) => console.error('follow-up digest failed:', err.message));
+
   // 2. Apply approved extensions before working out reminders.
   await loadOverrides();
 
@@ -107,3 +111,54 @@ module.exports = async function (req, res) {
 
   return res.status(200).json({ ok: true, subscribers: subs.length, emails, failures, announcements: watched, date: D.iso(today) });
 };
+
+function waLink(mobile) {
+  const d = String(mobile || '').replace(/\D/g, '');
+  return 'https://wa.me/' + (d.length === 10 ? '91' + d : d);
+}
+
+function ageText(ts) {
+  const h = Math.floor((Date.now() - new Date(ts).getTime()) / 3600000);
+  return h < 48 ? h + ' hours' : Math.floor(h / 24) + ' days';
+}
+
+async function followUpDigest() {
+  const leads = (await query(
+    "SELECT id, created_at, name, mobile, email, company, service, message, page, utm FROM leads WHERE status = 'new' AND created_at < NOW() - INTERVAL '2 hours' ORDER BY created_at"
+  )).rows;
+  const orders = (await query(
+    "SELECT id, ref, created_at, name, mobile, service, city, status FROM orders WHERE status IN ('new','unassigned') AND created_at < NOW() - INTERVAL '2 hours' ORDER BY created_at"
+  )).rows;
+  const experts = (await query(
+    "SELECT id, created_at, name, qualification, city FROM providers WHERE status = 'pending' ORDER BY created_at"
+  )).rows;
+  if (!leads.length && !orders.length && !experts.length) return;
+
+  const e = mail.esc;
+  const source = (u) => {
+    const v = u && typeof u === 'object' ? [u.utm_source, u.utm_medium].filter(Boolean).join(' / ') : '';
+    return v ? ' · from ' + e(v) : '';
+  };
+  const leadRows = leads.map((l) => `<li style="margin-bottom:10px"><strong>${e(l.name)}</strong>${l.company ? ' · ' + e(l.company) : ''} — ${e(l.service || 'General enquiry')}<br>
+    <span style="font-size:13px;color:#9B1C1C">waiting ${ageText(l.created_at)}</span><span style="font-size:13px;color:#7E786F">${source(l.utm)}${l.page ? ' · page ' + e(l.page) : ''}</span><br>
+    <a href="tel:${e(l.mobile)}">Call ${e(l.mobile)}</a> · <a href="${waLink(l.mobile)}">WhatsApp</a>${l.email ? ' · ' + e(l.email) : ''}
+    ${l.message ? `<br><span style="font-size:14px">${e(String(l.message).slice(0, 300))}</span>` : ''}</li>`).join('');
+  const orderRows = orders.map((o) => `<li style="margin-bottom:10px"><strong>${e(o.ref || '#' + o.id)}</strong> · ${e(o.name)} — ${e(o.service)} (${e(o.city || '')})<br>
+    <span style="font-size:13px;color:#9B1C1C">no expert yet, waiting ${ageText(o.created_at)}</span> · <a href="tel:${e(o.mobile)}">Call</a> · <a href="${waLink(o.mobile)}">WhatsApp</a></li>`).join('');
+  const expertRows = experts.map((p) => `<li>${e(p.name)} · ${e(p.qualification || '')} · ${e(p.city || '')} <span style="font-size:13px;color:#7E786F">(applied ${ageText(p.created_at)} ago)</span></li>`).join('');
+
+  const parts = [];
+  if (leads.length) parts.push(`${leads.length} enquir${leads.length === 1 ? 'y' : 'ies'}`);
+  if (orders.length) parts.push(`${orders.length} order${orders.length === 1 ? '' : 's'} without an expert`);
+  if (experts.length) parts.push(`${experts.length} expert${experts.length === 1 ? '' : 's'} awaiting approval`);
+
+  await mail.send({
+    to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
+    subject: `Waiting on you: ${parts.join(', ')}`,
+    html: mail.layout('Follow up today', `
+      ${leads.length ? `<h2 style="font-size:17px;margin:0 0 8px">Clients waiting for a call back</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">Call them, then mark each one contacted in the admin panel so it drops off this list.</p><ul style="padding-left:18px">${leadRows}</ul>` : ''}
+      ${orders.length ? `<h2 style="font-size:17px;margin:18px 0 8px">Orders with no expert</h2><ul style="padding-left:18px">${orderRows}</ul>` : ''}
+      ${experts.length ? `<h2 style="font-size:17px;margin:18px 0 8px">Experts awaiting approval</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">The sign-up email promised a decision within two working days. Orders can only be routed to approved experts.</p><ul style="padding-left:18px">${expertRows}</ul>` : ''}
+      <p><a href="${SITE}/admin">Open admin panel</a></p>`),
+  });
+}
