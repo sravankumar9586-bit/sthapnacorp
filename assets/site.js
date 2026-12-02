@@ -69,7 +69,7 @@
   // ── app bar on phones + installable app ──
   if (!document.querySelector('.app-bar')) {
     var here = location.pathname.replace(/\/$/, '') || '/';
-    var items = [['/', '🏠', 'Home'], ['/services', '🗂️', 'Services'], ['/order', '➕', 'Order'], ['/my', '📋', 'My orders']];
+    var items = [['/', '🏠', 'Home'], ['/services', '🗂️', 'Services'], ['/order', '➕', 'Request'], ['/my', '📋', 'My requests']];
     var barEl = document.createElement('nav');
     barEl.className = 'app-bar';
     barEl.setAttribute('aria-label', 'App');
