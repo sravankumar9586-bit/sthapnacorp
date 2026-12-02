@@ -117,6 +117,37 @@ module.exports = async function (req, res) {
 
     if (req.method === 'POST') {
       const b = req.body || {};
+      // A phone or WhatsApp enquiry becomes a real order, matched to an expert like any other.
+      if (b.action === 'from_lead') {
+        const lead = (await query('SELECT * FROM leads WHERE id = $1', [Number(b.lead_id)])).rows[0];
+        if (!lead) return res.status(404).json({ error: 'Enquiry not found' });
+        const svc = C.find(M.clean(b.service_slug, 120));
+        if (!svc) return res.status(400).json({ error: 'Choose the service.' });
+        const email = M.clean(lead.email, 160).toLowerCase();
+        let cust = null;
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          cust = (await query('SELECT * FROM customers WHERE email = $1', [email])).rows[0]
+            || (await query('INSERT INTO customers (email, name, mobile) VALUES ($1,$2,$3) RETURNING *', [email, lead.name, lead.mobile])).rows[0];
+        }
+        const setting = (await query('SELECT price FROM service_settings WHERE slug = $1 AND active', [svc.slug])).rows[0];
+        const details = [M.clean(b.details, 3000), lead.message].filter(Boolean).join('\n');
+        const row = (await query(
+          `INSERT INTO orders (token, service_slug, service, category, details, city, name, mobile, email, company, page, utm, customer_id, quote_amount)
+           VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14) RETURNING *`,
+          [M.token(), svc.slug, svc.name, svc.cat, details || null, M.clean(b.city, 80) || 'Not specified', lead.name, lead.mobile, email || null,
+            lead.company || null, 'enquiry #' + lead.id, JSON.stringify(lead.utm || {}), cust ? cust.id : null, setting && setting.price != null ? setting.price : null]
+        )).rows[0];
+        row.ref = 'SC-' + String(1000 + row.id);
+        await query('UPDATE orders SET ref = $1 WHERE id = $2', [row.ref, row.id]);
+        await M.addEvent(row.id, 'admin', 'created', 'Order placed by SthapnaCorp on your behalf');
+        await query("UPDATE leads SET status = CASE WHEN status = 'new' THEN 'contacted' ELSE status END, notes = TRIM(BOTH E'\n' FROM COALESCE(notes, '') || E'\n' || $1) WHERE id = $2",
+          ['Converted to order ' + row.ref, lead.id]);
+        const pro = await M.allocate(row.id, 'admin');
+        await M.clientEmail(row, `Order ${row.ref} placed: ${svc.name}`, 'Your order is placed', `
+          <p>Hi ${e(M.firstName(lead.name))}, as discussed, we have placed your order for <strong>${e(svc.name)}</strong> on SthapnaCorp.</p>
+          <p>A verified expert is being assigned. You can chat with them, share documents, see the price and pay on your order page.</p>`);
+        return res.status(200).json({ ok: true, ref: row.ref, assigned_to: pro ? pro.name : null });
+      }
       const id = Number(b.order_id);
       const o = (await query('SELECT * FROM orders WHERE id = $1', [id])).rows[0];
       if (!o) return res.status(404).json({ error: 'Order not found' });

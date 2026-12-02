@@ -41,6 +41,16 @@
       "source": "/incorporate.html",
       "destination": "/order?s=private-limited-company",
       "permanent": true
+    },
+    {
+      "source": "/reminders",
+      "destination": "/?utm_source=reminders#calendar",
+      "permanent": false
+    },
+    {
+      "source": "/deadline",
+      "destination": "/annual-filing-deadline",
+      "permanent": false
     }
   ]
 }

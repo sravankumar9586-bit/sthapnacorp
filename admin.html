@@ -290,7 +290,7 @@ tbody tr:last-child td{border-bottom:none}
         <div class="stat-card"><div class="stat-num" id="lead-won" style="color:var(--green)">0</div><div class="stat-lbl">Won</div></div>
       </div>
       <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Received</th><th>Name</th><th>Contact</th><th>Service</th><th>Message</th><th>Came from</th><th>Status</th><th>Notes</th></tr></thead>
+        <thead><tr><th>Received</th><th>Name</th><th>Contact</th><th>Service</th><th>Message</th><th>Came from</th><th>Status</th><th>Notes</th><th>Make it an order</th></tr></thead>
         <tbody id="leads-tbody"></tbody>
       </table></div>
       <div class="empty-state" id="leads-empty" hidden><div class="empty-title">No enquiries yet</div><p style="font-size:14px">Contact-form submissions from sthapnacorp.com appear here.</p></div></div>
@@ -708,7 +708,25 @@ function showTab(t){
 // ── LEADS ──
 let allLeads = [];
 const LEAD_STATUSES = {new:'New',contacted:'Contacted',quoted:'Quoted',won:'Won',lost:'Lost'};
+let SVC_OPTIONS = '';
+async function loadServiceOptions(){
+  if(SVC_OPTIONS) return;
+  const txt = await fetch('/assets/catalogue.js').then(r=>r.text());
+  const CATS = JSON.parse(txt.match(/var CATS = (\[.*?\]);\n/s)[1]);
+  SVC_OPTIONS = CATS.map(c=>`<optgroup label="${esc(c.name)}">`+c.services.map(s=>`<option value="${esc(s.slug)}">${esc(s.name)}</option>`).join('')+'</optgroup>').join('');
+}
+async function leadToOrder(id){
+  const svc = document.getElementById('lo-svc-'+id).value;
+  if(!svc){ alert('Choose the service the customer wants.'); return; }
+  const city = document.getElementById('lo-city-'+id).value;
+  try {
+    const j = await adminApi('/api/orders','POST',{action:'from_lead', lead_id:id, service_slug:svc, city});
+    alert(`Order ${j.ref} created`+(j.assigned_to?` and offered to ${j.assigned_to}.`:'. No expert matched yet: assign one in the Orders tab.'));
+    await loadLeads(); loadOrders().catch(()=>{});
+  } catch(e){ alert('Could not create the order: '+e.message); }
+}
 async function loadLeads(){
+  await loadServiceOptions().catch(()=>{});
   const r = await fetch('/api/leads', {headers:{'x-admin-password':ADMIN_PASS}});
   if(!r.ok) throw new Error('HTTP '+r.status);
   allLeads = await r.json();
@@ -736,6 +754,9 @@ function renderLeads(){
       <td style="font-size:12px;color:var(--ink3)">${esc(l.page||'')}${utm?'<br>'+utm:''}</td>
       <td><select class="status-select" onchange="setLeadStatus(${Number(l.id)}, this.value)">${Object.entries(LEAD_STATUSES).map(([k,v])=>`<option value="${k}" ${l.status===k?'selected':''}>${v}</option>`).join('')}</select></td>
       <td><textarea class="notes-area" style="min-height:44px;min-width:180px;font-size:13px" onchange="setLeadNotes(${Number(l.id)}, this.value)">${esc(l.notes||'')}</textarea></td>
+      <td style="min-width:210px">${/Converted to order/.test(l.notes||'') ? '<span class="badge badge-paid">Order created</span>' : `<select class="status-select" id="lo-svc-${Number(l.id)}" style="max-width:200px"><option value="">Service…</option>${SVC_OPTIONS}</select>
+        <input class="status-select" id="lo-city-${Number(l.id)}" placeholder="City" style="max-width:110px;margin-top:4px">
+        <button class="btn btn-navy btn-sm" style="margin-top:4px" onclick="leadToOrder(${Number(l.id)})">Create order</button>`}</td>
     </tr>`;
   }).join('');
 }
@@ -796,6 +817,14 @@ async function adminApi(url, method, body){
   return j;
 }
 const inr = n => '₹'+Number(n||0).toLocaleString('en-IN');
+function srcLabel(utm, page){
+  utm = utm || {};
+  if(utm.ref) return 'partner '+utm.ref;
+  if(utm.gclid || utm.utm_medium==='ads' || utm.utm_medium==='cpc') return 'Google Ads';
+  if(utm.utm_source) return utm.utm_source+(utm.utm_medium?' / '+utm.utm_medium:'');
+  if(page && /^enquiry/.test(page)) return page;
+  return 'direct / search';
+}
 async function loadOrders(){
   allOrders = await adminApi('/api/orders');
   const tb=document.getElementById('orders-tbody');
@@ -826,7 +855,7 @@ async function loadOrders(){
     money += `<div style="font-size:12px;margin-top:4px">${o.payment_status==='paid'?'<span class="badge badge-paid">Paid</span>':'<span class="badge badge-unpaid">Unpaid</span>'}${o.status==='completed'&&o.payment_status==='paid'?(o.payout_status==='paid'?' <span class="badge badge-paid">Paid out</span>':` <button class="btn btn-navy btn-sm" style="font-size:11px" onclick="payoutOrder(${Number(o.id)})">Paid out</button>`):''}</div>`;
     if(o.payment_status!=='paid' && !['completed','cancelled'].includes(o.status)) money += `<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setPrice(${Number(o.id)})">Set price</button> ${o.quote_amount!=null?`<button class="btn btn-navy btn-sm" style="font-size:11px" onclick="markPaid(${Number(o.id)})">Mark paid</button>`:''}</div>`;
     return `<tr style="cursor:default${bad?';background:#FDF3F3':''}">
-      <td><div class="mono" style="font-weight:600">${esc(o.ref||'')}</div><div class="mono" style="font-size:11px;color:var(--ink3)">${formatDate(o.created_at)}</div><a href="/my?t=${esc(o.token)}" target="_blank" rel="noopener" style="font-size:12px">customer view</a></td>
+      <td><div class="mono" style="font-weight:600">${esc(o.ref||'')}</div><div class="mono" style="font-size:11px;color:var(--ink3)">${formatDate(o.created_at)}</div><a href="/my?t=${esc(o.token)}" target="_blank" rel="noopener" style="font-size:12px">customer view</a><div style="font-size:11px;color:var(--ink3)">from: ${esc(srcLabel(o.utm, o.page))}</div></td>
       <td><div style="font-weight:600">${esc(o.service)}</div><div style="font-size:12px;color:var(--ink3)">${esc(o.city||'')}</div><div class="lead-msg" style="font-size:12px">${esc(o.details||'')}</div>${o.rating?`<div style="font-size:12px;color:#b8860b">${'★'.repeat(o.rating)} ${esc(o.review||'')}</div>`:''}</td>
       <td><div>${esc(o.name)}</div><div style="font-size:12px"><a href="${esc(waLink(o.mobile))}" target="_blank" rel="noopener">${esc(o.mobile)}</a></div><div style="font-size:12px">${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:''}</div><div style="font-size:12px;color:var(--ink3)">${esc(o.company||'')}</div></td>
       <td><span class="badge ${bad?'badge-unpaid':o.status==='completed'?'badge-paid':o.status==='assigned'?'badge-pending':'badge-filed'}">${ORDER_STATUS[o.status]||esc(o.status)}</span>
@@ -932,7 +961,7 @@ async function loadPros(){
   const pend = allPros.filter(p=>p.status==='pending').length;
   document.getElementById('pro-pending-count').textContent = pend ? '('+pend+' to verify)' : '';
   document.getElementById('pros-tbody').innerHTML = allPros.map(p=>`<tr style="cursor:default">
-    <td class="mono" style="font-size:12px">${formatDate(p.created_at)}</td>
+    <td class="mono" style="font-size:12px">${formatDate(p.created_at)}<div style="font-family:inherit;font-size:11px;color:var(--ink3)">from: ${esc(srcLabel(p.utm))}<br>${p.terms_accepted_at?'✓ terms accepted':'terms not yet accepted'}</div></td>
     <td><div style="font-weight:600">${esc(p.name)}</div><div style="font-size:12px">${esc(p.qualification)}${p.membership_no?' · '+esc(p.membership_no):''}</div><div style="font-size:12px;color:var(--ink3)">${esc(p.firm||'')}</div>${p.about?`<div class="lead-msg" style="font-size:12px">${esc(p.about)}</div>`:''}</td>
     <td style="font-size:13px"><a href="mailto:${esc(p.email)}">${esc(p.email)}</a><br><a href="${esc(waLink(p.mobile))}" target="_blank" rel="noopener">${esc(p.mobile)}</a></td>
     <td style="font-size:13px">${esc(p.city)}${p.remote_ok?'<br><span style="color:var(--ink3)">+ online, all India</span>':''}</td>
