@@ -51,11 +51,13 @@
   var orderForm = $('#order-form');
   if (orderForm && C) {
     var settings = {};
+    var feeCfg = { pct: 15, min: 199 };
+    var withFee = function (p) { return p + Math.max(feeCfg.min, Math.round(p * feeCfg.pct / 100)); };
     var picked = null;
     var f = orderForm.elements;
     var priceLine = function (slug) {
       var s = settings[slug] || {};
-      return (s.price != null ? '<strong>' + rupees(s.price) + '</strong>' : 'Quote in 1 working day') + (s.turnaround ? ' · ' + esc(s.turnaround) : '');
+      return (s.price != null ? '<strong>' + rupees(withFee(s.price)) + '</strong> all-in' : 'Quote in 1 working day') + (s.turnaround ? ' · ' + esc(s.turnaround) : '');
     };
     var active = function (svc) { return !(settings[svc.slug] && settings[svc.slug].active === false); };
     var drawTiles = function () {
@@ -109,7 +111,7 @@
     });
     drawTiles();
     var want = new URLSearchParams(location.search).get('s');
-    api('/api/services').then(function (j) { settings = j.settings || {}; }).catch(function () {}).then(function () {
+    api('/api/services').then(function (j) { settings = j.settings || {}; if (j.platform_fee) feeCfg = j.platform_fee; }).catch(function () {}).then(function () {
       if (want && C.find(want)) choose(want);
     });
     orderForm.addEventListener('submit', function (ev) {
@@ -161,7 +163,8 @@
       var action = '';
       if (o.can.pay || o.can.approve) {
         action = '<div class="action-card"><div class="label">Your quote</div><div class="big">' + rupees(o.price) + '</div>' + (o.quote_note ? '<p class="note">' + esc(o.quote_note) + '</p>' : '') +
-          '<p class="small muted">Includes the expert\'s fee. Government fees, if any, are shown in the quote note or charged at actuals.</p>' +
+          (o.charges ? '<table class="fee-split"><tr><td>Expert\'s professional fee</td><td>' + rupees(o.charges.expert_fee) + '</td></tr><tr><td>SthapnaCorp platform fee</td><td>' + rupees(o.charges.platform_fee) + '</td></tr><tr><th>Total</th><th>' + rupees(o.charges.total) + '</th></tr></table>' : '') +
+          '<p class="small muted">The expert\'s fee goes to your expert in full. The platform fee covers secure payment, tracking, reminders and SthapnaCorp support. Government fees, if any, are shown in the quote note or charged at actuals.</p>' +
           (o.can.pay ? '<button class="btn btn-gold btn-lg" id="pay-btn">Pay ' + rupees(o.price) + ' securely</button>' : '<button class="btn btn-gold btn-lg" id="approve-btn">Accept quote</button><p class="small muted" style="margin-top:8px">SthapnaCorp will send you a payment link by WhatsApp or email.</p>') +
           '<p class="small" style="margin-top:8px">Questions first? Message your expert below.</p></div>';
       } else if (o.status === 'approved') {
@@ -314,15 +317,15 @@
         '<h3>' + esc(o.service) + '</h3>' + (o.company ? '<div class="small muted">' + esc(o.company) + '</div>' : '') +
         (o.details ? '<div class="req">' + esc(o.details) + '</div>' : '');
       if (o.status === 'assigned') {
-        return '<div class="order-card new" data-id="' + o.id + '">' + head + (o.price != null ? '<p class="small">Fixed price ' + rupees(o.price) + ' · you earn ' + rupees(o.money.expert_earning) + '</p>' : '') +
+        return '<div class="order-card new" data-id="' + o.id + '">' + head + (o.price != null ? '<p class="small">Fixed professional fee ' + rupees(o.price) + ', paid to you in full</p>' : '') +
           '<p class="small">Accept by <strong>' + when(o.accept_by) + '</strong>, or it goes to the next expert.</p>' +
           '<div class="acts"><button class="btn btn-navy btn-sm" data-act="accept">Accept job</button><button class="btn btn-sm" data-act="decline">Decline</button></div></div>';
       }
-      var money = o.price != null ? '<div class="money">Price ' + rupees(o.price) + ' · platform fee ' + o.money.pct + '% · <strong>you earn ' + rupees(o.money.expert_earning) + '</strong>' +
+      var money = o.price != null ? '<div class="money">Your professional fee <strong>' + rupees(o.money.expert_earning) + '</strong> (100% yours; the customer pays SthapnaCorp\'s platform fee separately)' +
         (o.status === 'completed' ? ' · ' + (o.payout_status === 'paid' ? 'paid out' : 'payout due') : '') + '</div>' : '';
       var body = '';
       if (['accepted', 'quoted', 'approved'].indexOf(o.status) >= 0) {
-        body = '<form class="quote-form"><div class="field" style="margin:0"><label>Your total fee (₹)</label><input class="input" name="amount" type="number" min="1" step="1" value="' + (o.price != null ? o.price : '') + '" required></div>' +
+        body = '<form class="quote-form"><div class="field" style="margin:0"><label>Your professional fee (₹), paid to you in full</label><input class="input" name="amount" type="number" min="1" step="1" value="' + (o.price != null ? o.price : '') + '" required></div>' +
           '<div class="field" style="margin:0"><label>What it includes, documents needed, timeline</label><input class="input" name="note" maxlength="1500" value="' + esc(o.quote_note || '') + '"></div>' +
           '<button class="btn btn-navy btn-sm" type="submit">' + (o.status === 'accepted' ? 'Send quote' : 'Update quote') + '</button></form>';
       } else if (o.status === 'paid' || o.status === 'in_progress') {

@@ -1,6 +1,7 @@
 // Marketplace core: matching orders to experts, order history, payments config and notification emails.
 // SthapnaCorp owns the customer: experts see the requirement and talk to the customer only through
-// the order chat; the customer pays SthapnaCorp, and experts are paid out after commission.
+// the order chat. The customer pays SthapnaCorp the expert's professional fee plus SthapnaCorp's own,
+// separately shown platform fee; the professional fee is passed on to the expert in full (no fee sharing).
 const crypto = require('crypto');
 const { query } = require('./db');
 const mail = require('./mail');
@@ -11,6 +12,8 @@ const ACCEPT_HOURS = 12; // an expert who has not accepted by then loses the ord
 const OPEN = ['assigned', 'accepted', 'quoted', 'approved', 'paid', 'in_progress'];
 const WORKING = ['accepted', 'quoted', 'approved', 'paid', 'in_progress'];
 const SUPPORT_PHONE = '+91 86861 45656';
+const PLATFORM_FEE_PCT = Number(process.env.PLATFORM_FEE_PCT || 15);
+const PLATFORM_FEE_MIN = Number(process.env.PLATFORM_FEE_MIN || 199);
 
 // What the customer sees. Reassignments between experts stay invisible to them.
 const STATUS_LABEL = {
@@ -91,7 +94,7 @@ async function pickProvider(o) {
 
 async function assignTo(o, p, actor) {
   await query("UPDATE orders SET provider_id = $1, status = 'assigned', assigned_at = NOW(), accepted_at = NULL, commission_pct = $3 WHERE id = $2",
-    [p.id, o.id, p.commission_pct]);
+    [p.id, o.id, PLATFORM_FEE_PCT]);
   await query('UPDATE providers SET last_assigned_at = NOW() WHERE id = $1', [p.id]);
   await addEvent(o.id, actor, 'assigned', `Offered to ${p.name} (${p.qualification})`, false);
   const e = mail.esc;
@@ -102,7 +105,7 @@ async function assignTo(o, p, actor) {
       <p>Hi ${e(firstName(p.name))}, a new SthapnaCorp job matches your work.</p>
       <p style="background:#E8EDF5;padding:12px;border-radius:6px"><strong>${e(o.service)}</strong><br>
       City: ${e(o.city || '—')}<br>${o.company ? 'Business: ' + e(o.company) + '<br>' : ''}
-      ${o.quote_amount != null ? 'Fixed price: ' + rupees(o.quote_amount) + '<br>' : ''}
+      ${o.quote_amount != null ? 'Your professional fee (fixed): ' + rupees(o.quote_amount) + ', paid to you in full<br>' : ''}
       ${o.details ? 'Requirement: ' + e(o.details) : ''}</p>
       <p>Accept it within ${ACCEPT_HOURS} hours, or decline so it goes to the next expert.</p>
       <p><a href="${SITE}/provider" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my jobs</a></p>`),
@@ -173,24 +176,31 @@ async function postMessage(o, sender, body) {
 async function markPaid(o, ref, actor) {
   await query(`UPDATE orders SET payment_status = 'paid', paid_at = NOW(), payment_ref = $1,
                status = CASE WHEN status IN ('quoted','approved','accepted') THEN 'paid' ELSE status END WHERE id = $2`, [ref || null, o.id]);
-  await addEvent(o.id, actor, 'paid', `Payment of ${rupees(o.quote_amount || 0)} received. Your expert will start now.`);
-  await clientEmail(o, `Payment received for order ${o.ref}`, 'Payment received', `<p>Thank you. We have received ${rupees(o.quote_amount || 0)} for <strong>${mail.esc(o.service)}</strong>. Your expert will start work and keep you updated on your order page.</p>`);
+  const m = payout(o);
+  await addEvent(o.id, actor, 'paid', `Payment of ${rupees(m.total)} received. Your expert will start now.`);
+  await clientEmail(o, `Payment received for order ${o.ref}`, 'Payment received', `<p>Thank you. We have received ${rupees(m.total)} for <strong>${mail.esc(o.service)}</strong>. Your expert will start work and keep you updated on your order page.</p>`);
   if (o.provider_id) {
     const p = (await query('SELECT name, email FROM providers WHERE id = $1', [o.provider_id])).rows[0];
     if (p) await safeSend({ to: p.email, subject: `Paid: start job ${o.ref} (${o.service})`, html: mail.layout('Customer has paid', `<p>The customer has paid for <strong>${mail.esc(o.service)}</strong>. Please start the work and post updates on your jobs page.</p><p><a href="${SITE}/provider">Open my jobs</a></p>`) });
   }
-  await safeSend({ to: OWNER(), subject: `Payment received: ${o.ref} ${rupees(o.quote_amount || 0)}`, html: mail.layout('Payment received', `<p>${mail.esc(o.service)} · ${mail.esc(o.name)} · ${rupees(o.quote_amount || 0)} · ref ${mail.esc(ref || actor)}</p>`) });
+  await safeSend({ to: OWNER(), subject: `Payment received: ${o.ref} ${rupees(m.total)}`, html: mail.layout('Payment received', `<p>${mail.esc(o.service)} · ${mail.esc(o.name)} · ${rupees(m.total)} (expert fee ${rupees(m.price)} + platform fee ${rupees(m.platform_fee)}) · ref ${mail.esc(ref || actor)}</p>`) });
 }
 
+// The expert's professional fee goes to the expert in full; SthapnaCorp's platform fee is charged on top.
+function platformFee(fee, pct) {
+  const f = Number(fee || 0);
+  if (!f) return 0;
+  return Math.max(PLATFORM_FEE_MIN, Math.round(f * (pct == null ? PLATFORM_FEE_PCT : Number(pct)) / 100));
+}
 function payout(o) {
   const price = Number(o.quote_amount || 0);
-  const pct = o.commission_pct == null ? 20 : Number(o.commission_pct);
-  const fee = Math.round(price * pct / 100);
-  return { price, pct, platform_fee: fee, expert_earning: price - fee };
+  const pct = o.commission_pct == null ? PLATFORM_FEE_PCT : Number(o.commission_pct);
+  const fee = platformFee(price, pct);
+  return { price, pct, platform_fee: fee, total: price + fee, expert_earning: price };
 }
 
 module.exports = {
   ACCEPT_HOURS, OPEN, WORKING, STATUS_LABEL, SITE, OWNER, SUPPORT_PHONE,
   token, hash, clean, rupees, firstName, shortName, payments, cookie, setCookie,
-  addEvent, allocate, assignTo, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout,
+  addEvent, allocate, assignTo, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
 };

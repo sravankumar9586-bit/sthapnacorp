@@ -76,7 +76,7 @@ module.exports = async function (req, res) {
           await M.safeSend({
             to: p.email, replyTo: M.OWNER(), subject: 'You are approved on SthapnaCorp',
             html: mail.layout('Welcome aboard', `<p>Hi ${e(p.name.split(' ')[0])}, your profile is approved. Orders that match your work and city will now be emailed to you.</p>
-              <p>How it works: accept each job within ${M.ACCEPT_HOURS} hours (after that it moves to the next expert), talk to the customer only through the job chat, start once the customer has paid SthapnaCorp, and mark the job completed. We pay you your share after our ${Number(p.commission_pct)}% platform fee. Switch yourself offline on your jobs page when you cannot take new work.</p>
+              <p>How it works: accept each job within ${M.ACCEPT_HOURS} hours (after that it moves to the next expert), talk to the customer only through the job chat, start once the customer has paid, and mark the job completed. You keep 100% of your professional fee; SthapnaCorp charges the customer its own platform fee separately and never takes a share of your fee. Switch yourself offline on your jobs page when you cannot take new work.</p>
               <p>Log in with your email; we send you a one-time link, no password needed.</p>
               <p><a href="${M.SITE}/provider" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my orders</a></p>`),
           });

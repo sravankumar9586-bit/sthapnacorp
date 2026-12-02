@@ -180,7 +180,7 @@ tbody tr:last-child td{border-bottom:none}
       <div class="admin-header">
         <div>
           <h1 style="font-size:26px;color:var(--navy)">Orders</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Orders go automatically to an online, approved expert (work type, city, workload, rating). Not accepted in 12 hours → next expert. <strong>Needs an expert</strong> = nobody available: assign it yourself. Customers pay SthapnaCorp; experts start only after payment. Pay experts their share after completion and click <strong>Paid out</strong>.</p>
+          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Orders go automatically to an online, approved expert (work type, city, workload, rating). Not accepted in 12 hours → next expert. <strong>Needs an expert</strong> = nobody available: assign it yourself. Customers pay SthapnaCorp; experts start only after payment. Pass the expert's full professional fee to them after completion and click <strong>Paid out</strong>; the platform fee is SthapnaCorp's revenue.</p>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="exportOrdersCSV()">⬇ Export orders</button>
       </div>
@@ -189,7 +189,7 @@ tbody tr:last-child td{border-bottom:none}
         <div class="stat-card"><div class="stat-num" id="o-attn" style="color:#9B1C1C">0</div><div class="stat-lbl">Needs an expert / payment</div></div>
         <div class="stat-card"><div class="stat-num" id="o-wait" style="color:#b8600a">0</div><div class="stat-lbl">Waiting for acceptance</div></div>
         <div class="stat-card"><div class="stat-num" id="o-active" style="color:var(--navy)">0</div><div class="stat-lbl">In progress</div></div>
-        <div class="stat-card"><div class="stat-num" id="o-done" style="color:var(--green)">0</div><div class="stat-lbl">Completed · sales <span id="o-gmv">₹0</span> · your fee <span id="o-fee">₹0</span> · payouts due <span id="o-due">₹0</span></div></div>
+        <div class="stat-card"><div class="stat-num" id="o-done" style="color:var(--green)">0</div><div class="stat-lbl">Completed · sales <span id="o-gmv">₹0</span> · platform revenue <span id="o-fee">₹0</span> · payouts due <span id="o-due">₹0</span></div></div>
       </div>
       <div class="table-wrap"><div style="overflow-x:auto"><table>
         <thead><tr><th>Order</th><th>Service</th><th>Customer</th><th>Status</th><th>Expert</th><th>Money</th><th>Notes &amp; chat</th></tr></thead>
@@ -216,7 +216,7 @@ tbody tr:last-child td{border-bottom:none}
       <div class="admin-header">
         <div>
           <h1 style="font-size:26px;color:var(--navy)">Services &amp; prices</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Your menu. Enter a price to show it on the order page as a fixed price (customer pays it once the expert accepts). Leave the price blank for "Quote in 1 working day": the expert sends a quote. Untick "shown" to hide a service. Changes save automatically and appear on the site within 2 minutes.</p>
+          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Your menu. Price = the expert's professional fee, paid to the expert in full. Customers see it plus SthapnaCorp's platform fee (15%, minimum ₹199) as one all-in price, with the split shown at checkout. Leave the price blank for "Quote in 1 working day": the expert sends a quote. Untick "shown" to hide a service. Changes save automatically and appear on the site within 2 minutes.</p>
         </div>
       </div>
       <div class="table-wrap"><div style="overflow-x:auto"><table>
@@ -229,7 +229,7 @@ tbody tr:last-child td{border-bottom:none}
     <div class="admin-header">
       <div>
         <h1 style="font-size:26px;color:var(--navy)">Applications</h1>
-        <p style="font-size:14px;color:var(--ink3);margin-top:3px">All incorporation applications received via sthapnacorp.com</p>
+        <p style="font-size:14px;color:var(--ink3);margin-top:3px">Older applications from the previous registration form. New company registrations now arrive as Orders.</p>
       </div>
       <div style="font-size:13px;color:var(--ink3)" id="app-count"></div>
     </div>
@@ -807,7 +807,7 @@ async function loadOrders(){
   document.getElementById('o-active').textContent = c(['accepted','quoted','paid','in_progress']);
   document.getElementById('o-done').textContent = c(['completed']);
   const done = allOrders.filter(o=>o.status==='completed' && o.payment_status==='paid');
-  document.getElementById('o-gmv').textContent = inr(done.reduce((a,o)=>a+o.money.price,0));
+  document.getElementById('o-gmv').textContent = inr(done.reduce((a,o)=>a+o.money.total,0));
   document.getElementById('o-fee').textContent = inr(done.reduce((a,o)=>a+o.money.platform_fee,0));
   document.getElementById('o-due').textContent = inr(done.filter(o=>o.payout_status!=='paid').reduce((a,o)=>a+o.money.expert_earning,0));
   const attn = c(['unassigned','new','approved']);
@@ -822,7 +822,7 @@ async function loadOrders(){
       </select>` : esc(o.provider_name||'—');
     const bad = ['unassigned','new','approved'].includes(o.status);
     const m = o.money;
-    let money = o.quote_amount!=null ? `<div class="mono">${inr(m.price)}</div><div style="font-size:11px;color:var(--ink3)">fee ${inr(m.platform_fee)} (${m.pct}%) · expert ${inr(m.expert_earning)}</div>` : '<div style="font-size:12px;color:var(--ink3)">no price yet</div>';
+    let money = o.quote_amount!=null ? `<div class="mono">${inr(m.total)}</div><div style="font-size:11px;color:var(--ink3)">expert ${inr(m.price)} + platform ${inr(m.platform_fee)}</div>` : '<div style="font-size:12px;color:var(--ink3)">no price yet</div>';
     money += `<div style="font-size:12px;margin-top:4px">${o.payment_status==='paid'?'<span class="badge badge-paid">Paid</span>':'<span class="badge badge-unpaid">Unpaid</span>'}${o.status==='completed'&&o.payment_status==='paid'?(o.payout_status==='paid'?' <span class="badge badge-paid">Paid out</span>':` <button class="btn btn-navy btn-sm" style="font-size:11px" onclick="payoutOrder(${Number(o.id)})">Paid out</button>`):''}</div>`;
     if(o.payment_status!=='paid' && !['completed','cancelled'].includes(o.status)) money += `<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setPrice(${Number(o.id)})">Set price</button> ${o.quote_amount!=null?`<button class="btn btn-navy btn-sm" style="font-size:11px" onclick="markPaid(${Number(o.id)})">Mark paid</button>`:''}</div>`;
     return `<tr style="cursor:default${bad?';background:#FDF3F3':''}">
@@ -839,7 +839,7 @@ async function loadOrders(){
   }).join('');
 }
 async function setPrice(id){
-  const v = prompt('Price for the customer in ₹ (expert fee included):');
+  const v = prompt("Expert's professional fee in ₹ (SthapnaCorp's platform fee is added on top for the customer):");
   if(!v) return;
   try { await adminApi('/api/orders','POST',{action:'price', order_id:id, amount:v}); await loadOrders(); } catch(e){ alert(e.message); }
 }
@@ -937,7 +937,7 @@ async function loadPros(){
     <td style="font-size:13px"><a href="mailto:${esc(p.email)}">${esc(p.email)}</a><br><a href="${esc(waLink(p.mobile))}" target="_blank" rel="noopener">${esc(p.mobile)}</a></td>
     <td style="font-size:13px">${esc(p.city)}${p.remote_ok?'<br><span style="color:var(--ink3)">+ online, all India</span>':''}</td>
     <td style="font-size:12px;min-width:200px">${proCats.map(([id,n])=>`<label style="display:block"><input type="checkbox" ${p.categories.includes(id)?'checked':''} onchange="proCat(${Number(p.id)})" data-pro="${Number(p.id)}" value="${esc(id)}"> ${esc(n)}</label>`).join('')}</td>
-    <td style="font-size:13px">${Number(p.open_count)} open / max <input type="number" min="0" max="200" value="${Number(p.capacity)}" style="width:52px" onchange="proUpdate(${Number(p.id)},{capacity:this.value})"><br>${Number(p.done_count)} completed${p.rating?'<br>★ '+p.rating:''}<br>Commission <input type="number" min="0" max="80" value="${Number(p.commission_pct)}" style="width:48px" onchange="proUpdate(${Number(p.id)},{commission_pct:this.value})">%<br>${p.available?'🟢 online':'⚪ offline'}</td>
+    <td style="font-size:13px">${Number(p.open_count)} open / max <input type="number" min="0" max="200" value="${Number(p.capacity)}" style="width:52px" onchange="proUpdate(${Number(p.id)},{capacity:this.value})"><br>${Number(p.done_count)} completed${p.rating?'<br>★ '+p.rating:''}<br>${p.available?'🟢 online':'⚪ offline'}</td>
     <td>${p.status==='approved'?'<span class="badge badge-paid">Approved</span>':p.status==='pending'?'<span class="badge badge-pending">To verify</span>':'<span class="badge badge-unpaid">Suspended</span>'}
       <div style="margin-top:6px">${p.status!=='approved'?`<button class="btn btn-navy btn-sm" onclick="proStatus(${Number(p.id)},'approve')">Approve</button>`:`<button class="btn btn-danger btn-sm" onclick="proStatus(${Number(p.id)},'suspend')">Suspend</button>`}</div></td>
     <td><textarea class="notes-area" style="min-height:44px;min-width:150px;font-size:13px" onchange="proUpdate(${Number(p.id)},{admin_notes:this.value})">${esc(p.admin_notes||'')}</textarea></td>

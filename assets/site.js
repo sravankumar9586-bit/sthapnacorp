@@ -270,7 +270,7 @@
       if (entity === 'none') {
         level.className = 'hc-level ok';
         level.textContent = 'Start with the right structure';
-        summary.innerHTML = 'Private limited, LLP or OPC? Each has different costs, compliance and fundraising options. <a href="/incorporate">Compare and apply online</a>, or ask us which suits you.';
+        summary.innerHTML = 'Private limited, LLP or OPC? Each has different costs, compliance and fundraising options. <a href="/services/company-registration">Compare the options and order online</a>, or ask us which suits you.';
         list.innerHTML = '';
         $('#hc-message').value = 'Health check: not registered yet, wants help choosing a structure.';
         $('#hc-wa').href = waUrl('Hi SthapnaCorp, I want to start a business. Which structure should I choose?');

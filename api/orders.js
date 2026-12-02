@@ -78,7 +78,7 @@ module.exports = async function (req, res) {
       await Promise.all([
         M.clientEmail(row, `Order ${row.ref} placed: ${o.service}`, 'Your order is placed', `
           <p>Hi ${e(M.firstName(o.name))}, thank you for ordering <strong>${e(o.service)}</strong> on SthapnaCorp.</p>
-          <p>We are assigning a verified expert to your order. ${row.quote_amount != null ? `The price is ${M.rupees(row.quote_amount)}; you pay once your expert confirms.` : 'Your expert will send you a quote on your order page; nothing is payable until you accept it.'}</p>
+          <p>We are assigning a verified expert to your order. ${row.quote_amount != null ? `The price is ${M.rupees(M.payout(row).total)} (expert's fee ${M.rupees(row.quote_amount)} + SthapnaCorp platform fee ${M.rupees(M.payout(row).platform_fee)}); you pay once your expert confirms.` : 'Your expert will send you a quote on your order page; nothing is payable until you accept it.'}</p>
           <p>You can chat with your expert, share documents and follow every step on your order page.</p>`),
         M.safeSend({
           to: M.OWNER(), replyTo: o.email,

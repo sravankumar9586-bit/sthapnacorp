@@ -486,3 +486,7 @@ textarea.input{min-height:96px;resize:vertical}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   .float-wa{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
 }
+.fee-split{width:100%;max-width:360px;border-collapse:collapse;margin:4px 0 8px;font-size:15px}
+.fee-split td,.fee-split th{padding:4px 0;text-align:left}
+.fee-split td+td,.fee-split th+th{text-align:right}
+.fee-split th{border-top:1px solid var(--line);padding-top:6px}
