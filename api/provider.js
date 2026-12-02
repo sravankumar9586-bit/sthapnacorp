@@ -163,7 +163,7 @@ module.exports = async function (req, res) {
       await M.clientEmail(o, `Order ${o.ref}: ${label || 'update from your expert'}`, label || 'Update on your order', `
         <p>Hi ${e(M.firstName(o.name))}, there is an update on your <strong>${e(o.service)}</strong>:</p>
         <p style="background:#E8EDF5;padding:12px;border-radius:6px">${label ? '<strong>' + e(label) + '</strong><br>' : ''}${e(message)}</p>
-        ${status === 'completed' ? '<p>Thank you for using SthapnaCorp. Please rate your expert on your order page; it takes ten seconds.</p>' : ''}`);
+        ${status === 'completed' ? '<p>Thank you for using SthapnaCorp. Please rate your expert on your order page; it takes ten seconds.</p><p>Happy with the service? A short Google review helps other businesses find us: <a href="https://g.page/r/CeqE5ELs1IReEBM/review">Review SthapnaCorp on Google</a></p>' : ''}`);
       if (status === 'completed' && o.status !== 'completed') {
         const m = M.payout(o);
         await M.safeSend({ to: M.OWNER(), subject: `Order ${o.ref} completed by ${p.name} — pay out ${M.rupees(m.expert_earning)}`, html: mail.layout('Order completed', `<p>${e(o.service)} for ${e(o.name)}.</p><p>Price ${M.rupees(m.price)} · platform fee ${M.rupees(m.platform_fee)} (${m.pct}%) · due to expert ${M.rupees(m.expert_earning)}.</p><p>Mark the payout in the admin panel once paid.</p>`) });
