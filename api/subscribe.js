@@ -31,7 +31,7 @@ module.exports = async function (req, res) {
     if (req.method === 'GET' && req.query.unsubscribe) {
       const r = await query('UPDATE subscribers SET active = FALSE, updated_at = NOW() WHERE token = $1 RETURNING email', [String(req.query.unsubscribe)]);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
-      if (!r.rows.length) return res.status(404).send(page('Link not recognised', 'This unsubscribe link is not valid. Email sthapnacorp.support@gmail.com and we will remove you.'));
+      if (!r.rows.length) return res.status(404).send(page('Link not recognised', 'This unsubscribe link is not valid. Email sthapnacorp@gmail.com and we will remove you.'));
       return res.status(200).send(page('You are unsubscribed', `${mail.esc(r.rows[0].email)} will not receive any more deadline reminders.`));
     }
 

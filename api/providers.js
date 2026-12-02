@@ -87,14 +87,16 @@ module.exports = async function (req, res) {
         if (status === 'approved' && p.status !== 'approved') {
           await M.safeSend({
             to: p.email, replyTo: M.OWNER(), subject: 'You are approved on SthapnaCorp',
-            html: mail.layout('Welcome aboard', `<p>Hi ${e(p.name.split(' ')[0])}, your profile is approved. Orders that match your work and city will now be emailed to you.</p>
-              <p>How it works: accept each job within ${M.ACCEPT_HOURS} hours (after that it moves to the next expert), talk to the customer only through the job chat, start once the customer has paid, and mark the job completed. You keep 100% of your professional fee; SthapnaCorp charges the customer its own platform fee separately and never takes a share of your fee. Switch yourself offline on your jobs page when you cannot take new work.</p>
+            html: mail.layout('Welcome aboard', `<p>Hi ${e(p.name.split(' ')[0])}, your profile is approved. We will email you when SthapnaCorp offers you a job.</p>
+              <p>How it works: SthapnaCorp offers you requests that match your work. Accept each one within ${M.ACCEPT_HOURS} hours or decline it, talk to the customer only through the job chat, start once the customer has paid, and mark the job completed. You quote your own professional fee; SthapnaCorp's platform fee is charged to the customer separately. Switch yourself offline on your jobs page when you cannot take new work.</p>
               <p>Before your first job, please read and accept the <a href="${M.SITE}/expert-terms">SthapnaCorp expert terms</a> on your jobs page.</p><p>Log in with your email; we send you a one-time link, no password needed.</p>
-              <p><a href="${M.SITE}/provider" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my orders</a></p>`),
+              <p><a href="${M.SITE}/provider" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my jobs</a></p>`),
           });
-          // Orders that were waiting for someone in these categories go out now.
-          const waiting = await query("SELECT id FROM orders WHERE status = 'unassigned' AND category = ANY($1) ORDER BY created_at", [p.categories]);
-          for (const w of waiting.rows) await M.allocate(w.id, 'system');
+          // In automatic mode, orders that were waiting for someone in these categories go out now.
+          if (M.AUTO_ASSIGN) {
+            const waiting = await query("SELECT id FROM orders WHERE status = 'unassigned' AND category = ANY($1) ORDER BY created_at", [p.categories]);
+            for (const w of waiting.rows) await M.allocate(w.id, 'system');
+          }
         }
         if (status === 'suspended') {
           // Pending (not yet accepted) orders move on; accepted work stays with them for the admin to handle.

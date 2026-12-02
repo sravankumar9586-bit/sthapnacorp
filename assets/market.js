@@ -180,7 +180,7 @@
       if (o.can.pay || o.can.approve) {
         action = '<div class="action-card"><div class="label">Your quote</div><div class="big">' + rupees(o.price) + '</div>' + (o.quote_note ? '<p class="note">' + esc(o.quote_note) + '</p>' : '') +
           (o.charges ? '<table class="fee-split"><tr><td>Expert\'s professional fee</td><td>' + rupees(o.charges.expert_fee) + '</td></tr><tr><td>SthapnaCorp platform fee</td><td>' + rupees(o.charges.platform_fee) + '</td></tr><tr><th>Total</th><th>' + rupees(o.charges.total) + '</th></tr></table>' : '') +
-          '<p class="small muted">The expert\'s fee goes to your expert in full. The platform fee covers secure payment, tracking, reminders and SthapnaCorp support. Government fees, if any, are shown in the quote note or charged at actuals.</p>' +
+          '<p class="small muted">The expert\'s fee is the professional fee for the work. The platform fee covers secure payment, tracking, reminders and SthapnaCorp support. Government fees, if any, are shown in the quote note or charged at actuals.</p>' +
           (o.can.pay ? '<button class="btn btn-gold btn-lg" id="pay-btn">Pay ' + rupees(o.price) + ' securely</button>' : '<button class="btn btn-gold btn-lg" id="approve-btn">Accept quote</button><p class="small muted" style="margin-top:8px">SthapnaCorp will send you a payment link by WhatsApp or email.</p>') +
           '<p class="small" style="margin-top:8px">Questions first? Message your expert below.</p></div>';
       } else if (o.status === 'approved') {
@@ -345,15 +345,15 @@
         '<h3>' + esc(o.service) + '</h3>' + (o.company ? '<div class="small muted">' + esc(o.company) + '</div>' : '') +
         (o.details ? '<div class="req">' + esc(o.details) + '</div>' : '');
       if (o.status === 'assigned') {
-        return '<div class="order-card new" data-id="' + o.id + '">' + head + (o.price != null ? '<p class="small">Fixed professional fee ' + rupees(o.price) + ', paid to you in full</p>' : '') +
-          '<p class="small">Accept by <strong>' + when(o.accept_by) + '</strong>, or it goes to the next expert.</p>' +
+        return '<div class="order-card new" data-id="' + o.id + '">' + head + (o.price != null ? '<p class="small">Fixed professional fee ' + rupees(o.price) + '</p>' : '') +
+          '<p class="small">Accept by <strong>' + when(o.accept_by) + '</strong>, or it goes back to SthapnaCorp.</p>' +
           '<div class="acts"><button class="btn btn-navy btn-sm" data-act="accept">Accept job</button><button class="btn btn-sm" data-act="decline">Decline</button></div></div>';
       }
-      var money = o.price != null ? '<div class="money">Your professional fee <strong>' + rupees(o.money.expert_earning) + '</strong> (100% yours; the customer pays SthapnaCorp\'s platform fee separately)' +
+      var money = o.price != null ? '<div class="money">Your professional fee <strong>' + rupees(o.money.expert_earning) + '</strong> (the customer pays SthapnaCorp\'s platform fee separately)' +
         (o.status === 'completed' ? ' · ' + (o.payout_status === 'paid' ? 'paid out' : 'payout due') : '') + '</div>' : '';
       var body = '';
       if (['accepted', 'quoted', 'approved'].indexOf(o.status) >= 0) {
-        body = '<form class="quote-form"><div class="field" style="margin:0"><label>Your professional fee (₹), paid to you in full</label><input class="input" name="amount" type="number" min="1" step="1" value="' + (o.price != null ? o.price : '') + '" required></div>' +
+        body = '<form class="quote-form"><div class="field" style="margin:0"><label>Your professional fee (₹)</label><input class="input" name="amount" type="number" min="1" step="1" value="' + (o.price != null ? o.price : '') + '" required></div>' +
           '<div class="field" style="margin:0"><label>What it includes, documents needed, timeline</label><input class="input" name="note" maxlength="1500" value="' + esc(o.quote_note || '') + '"></div>' +
           '<button class="btn btn-navy btn-sm" type="submit">' + (o.status === 'accepted' ? 'Send quote' : 'Update quote') + '</button></form>';
       } else if (o.status === 'paid' || o.status === 'in_progress') {
@@ -421,7 +421,7 @@
       var a = b.getAttribute('data-act');
       var body = { action: a, order_id: id };
       if (a === 'decline') {
-        var reason = prompt('Decline this job? It will go to the next expert. Reason (optional):');
+        var reason = prompt('Decline this job? It goes back to SthapnaCorp. Reason (optional):');
         if (reason === null) return;
         body.reason = reason;
       }

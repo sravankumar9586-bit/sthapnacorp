@@ -7,6 +7,13 @@
     adsLeadLabel: ''     // conversion label for a lead, e.g. 'AbCdEfGhIj'
   };
 
+  // Service counts in page copy come from the catalogue, so they always match it.
+  if (window.SCCatalogue) {
+    var svcCount = 0;
+    window.SCCatalogue.CATS.forEach(function (c) { svcCount += c.services.length; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-svc-count]'), function (el) { el.textContent = svcCount; });
+  }
+
   var D = window.SCDeadlines;
   var today = D.todayIST();
   var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
