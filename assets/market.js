@@ -76,6 +76,19 @@
       $('#cat-tiles').hidden = true; $('#cat-list').hidden = false;
       $('#cat-list').scrollIntoView({ block: 'start' });
     };
+    // "Is this right for you?": who the service suits, what to pick instead, and the decision guide.
+    var fitHtml = function (slug) {
+      var G = window.SCGuidance, g = G && G.get(slug);
+      if (!g) return '';
+      var alts = g.a.filter(function (x) { return C.find(x[0]) && active(C.find(x[0])); });
+      var guide = g.g && G.GUIDES[g.g];
+      return '<div class="label">Is this right for you?</div><p><strong>Best for:</strong> ' + esc(g.b) + '</p>' +
+        (alts.length ? '<div class="fit-alt"><strong>Consider instead</strong><ul>' + alts.map(function (x) {
+          return '<li><button type="button" class="linkish" data-slug="' + x[0] + '">' + esc(C.find(x[0]).name) + '</button> if ' + esc(x[1]) + '.</li>';
+        }).join('') + '</ul></div>' : '') +
+        (guide ? '<p class="fit-guide"><a href="' + guide.url + '" target="_blank" rel="noopener">Compare your options: ' + esc(guide.name) + ' →</a></p>' : '') +
+        '<label class="check"><input type="checkbox" name="advise"> <span>Not sure? Tick this and your expert will confirm the right service with you before any work or payment.</span></label>';
+    };
     var choose = function (slug) {
       var s = slug === 'other' ? null : C.find(slug);
       picked = s;
@@ -85,6 +98,9 @@
         ? '<div><div class="label">You are requesting</div><strong>' + esc(s.name) + '</strong><p>' + esc(s.desc) + '</p><p class="price-line">' + priceLine(s.slug) + (st.note ? ' · ' + esc(st.note) : '') + '</p></div>'
         : '<div><div class="label">You are requesting</div><strong>Something else</strong><p>Describe it below and we will match the right expert.</p></div>';
       $('#svc-picked').insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-sm" id="svc-change">Change</button>');
+      $('#svc-fit').innerHTML = s ? fitHtml(s.slug) : '';
+      $('#svc-fit').hidden = !s;
+      if (f.advise) f.advise.checked = false;
       f.details.required = !s;
       f.details.placeholder = s ? 'Anything the expert should know (optional)' : 'What do you need? e.g. "Bank asked for a CA certificate of net worth"';
       $('#step-pick').hidden = true; $('#step-details').hidden = false;
@@ -122,7 +138,7 @@
       btn.disabled = true;
       api('/api/orders', 'POST', {
         service_slug: picked ? picked.slug : '', service: picked ? picked.name : 'Other: ' + f.details.value.trim().slice(0, 120),
-        details: f.details.value, city: f.city.value, name: f.name.value, mobile: f.mobile.value, email: f.email.value,
+        details: (f.advise && f.advise.checked ? '[Customer is not sure this is the right service: please confirm with them first.]\n' : '') + f.details.value, city: f.city.value, name: f.name.value, mobile: f.mobile.value, email: f.email.value,
         company: f.company.value, website: f.website.value, page: location.pathname, utm: utm(),
       }).then(function (j) {
         track('generate_lead', { method: 'order', service: picked ? picked.slug : 'other' });
@@ -134,7 +150,7 @@
     });
   }
 
-  // ── customer app: My orders ──
+  // ── customer app: My requests ──
   var myApp = $('#my-app');
   if (myApp) {
     var qs = new URLSearchParams(location.search);
