@@ -33,28 +33,13 @@
   ],
   "redirects": [
     {
-      "source": "/services/company-registration-hyderabad",
-      "destination": "/services/company-registration",
+      "source": "/incorporate",
+      "destination": "/order?s=private-limited-company",
       "permanent": true
     },
     {
-      "source": "/services/llp-registration-hyderabad",
-      "destination": "/services/llp-registration",
-      "permanent": true
-    },
-    {
-      "source": "/services/opc-registration-hyderabad",
-      "destination": "/services/opc-registration",
-      "permanent": true
-    },
-    {
-      "source": "/services/gst-registration-hyderabad",
-      "destination": "/services/gst-registration",
-      "permanent": true
-    },
-    {
-      "source": "/services/fssai-registration-hyderabad",
-      "destination": "/services/fssai-registration",
+      "source": "/incorporate.html",
+      "destination": "/order?s=private-limited-company",
       "permanent": true
     }
   ]

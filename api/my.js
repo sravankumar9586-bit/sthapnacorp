@@ -11,7 +11,7 @@ const RANK = { new: 0, unassigned: 0, assigned: 0, accepted: 1, quoted: 2, appro
 
 function summary(o) {
   return { id: o.id, ref: o.ref, token: o.token, service: o.service, created_at: o.created_at, status: o.status,
-    status_label: M.STATUS_LABEL[o.status] || o.status, step: RANK[o.status], price: o.quote_amount, payment_status: o.payment_status,
+    status_label: M.STATUS_LABEL[o.status] || o.status, step: RANK[o.status], price: o.quote_amount == null ? null : M.payout(o).total, payment_status: o.payment_status,
     needs_action: (o.status === 'quoted') || (o.status === 'completed' && o.rating == null) };
 }
 
@@ -26,6 +26,7 @@ async function detail(o) {
   const unpaid = o.payment_status !== 'paid';
   return Object.assign(summary(o), {
     details: o.details, city: o.city, company: o.company, quote_note: o.quote_note, rating: o.rating, review: o.review,
+    charges: o.quote_amount == null ? null : (({ price, platform_fee, total }) => ({ expert_fee: price, platform_fee, total }))(M.payout(o)),
     expert, events: ev.rows, messages: msgs.rows, files: files.rows, support_phone: M.SUPPORT_PHONE,
     payments: pay,
     can: {
@@ -121,7 +122,7 @@ module.exports = async function (req, res) {
     }
     if (b.action === 'pay') {
       if (!d.can.pay) return res.status(400).json({ error: 'There is nothing to pay on this order right now.' });
-      const rz = await razorpay('/orders', { amount: Math.round(Number(o.quote_amount) * 100), currency: 'INR', receipt: o.ref, notes: { order: o.ref, service: o.service.slice(0, 200) } });
+      const rz = await razorpay('/orders', { amount: Math.round(M.payout(o).total * 100), currency: 'INR', receipt: o.ref, notes: { order: o.ref, service: o.service.slice(0, 200) } });
       await query('UPDATE orders SET rzp_order_id = $1 WHERE id = $2', [rz.id, o.id]);
       return res.status(200).json({ key_id: d.payments.key_id, rzp_order_id: rz.id, amount: rz.amount, name: o.name, email: o.email, mobile: o.mobile, description: `${o.ref} · ${o.service}` });
     }
@@ -139,8 +140,8 @@ module.exports = async function (req, res) {
     if (b.action === 'approve') {
       if (!d.can.approve) return res.status(400).json({ error: 'There is no quote to accept right now.' });
       await query("UPDATE orders SET status = 'approved' WHERE id = $1", [o.id]);
-      await M.addEvent(o.id, 'client', 'approved', `You accepted the quote of ${M.rupees(o.quote_amount)}. SthapnaCorp will send you a payment link.`);
-      await M.safeSend({ to: M.OWNER(), subject: `Collect payment: ${o.ref} ${M.rupees(o.quote_amount)} (${o.name})`, html: mail.layout('Quote accepted — collect payment', `<p>${e(o.name)} accepted ${M.rupees(o.quote_amount)} for <strong>${e(o.service)}</strong>.</p><p>Send a payment link or UPI request to ${e(o.mobile)} / ${e(o.email)}, then click <strong>Mark paid</strong> on the order in the admin panel so the expert can start.</p><p><a href="${M.SITE}/admin">Open admin panel</a></p>`) });
+      await M.addEvent(o.id, 'client', 'approved', `You accepted the quote: ${M.rupees(M.payout(o).total)} in total. SthapnaCorp will send you a payment link.`);
+      await M.safeSend({ to: M.OWNER(), subject: `Collect payment: ${o.ref} ${M.rupees(M.payout(o).total)} (${o.name})`, html: mail.layout('Quote accepted — collect payment', `<p>${e(o.name)} accepted ${M.rupees(M.payout(o).total)} (expert fee ${M.rupees(o.quote_amount)} + platform fee ${M.rupees(M.payout(o).platform_fee)}) for <strong>${e(o.service)}</strong>.</p><p>Send a payment link or UPI request to ${e(o.mobile)} / ${e(o.email)}, then click <strong>Mark paid</strong> on the order in the admin panel so the expert can start.</p><p><a href="${M.SITE}/admin">Open admin panel</a></p>`) });
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'rate') {

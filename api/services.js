@@ -14,7 +14,7 @@ module.exports = async function (req, res) {
         res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
         res.setHeader('CDN-Cache-Control', 'public, max-age=120, stale-while-revalidate=600');
       }
-      return res.status(200).json({ settings });
+      return res.status(200).json({ settings, platform_fee: { pct: M.PLATFORM_FEE_PCT, min: M.PLATFORM_FEE_MIN } });
     }
     if (!isAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
