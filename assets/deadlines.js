@@ -140,9 +140,9 @@
 
   // Headline deadlines for the public deadline board: annual ROC and tax items across entity types.
   function headline(from, count) {
-    var to = addDays(from, 120);
+    var to = addDays(from, 200);
     var seen = {};
-    var all = generate({ entity: 'pvt', msme: true }, from, to)
+    var all = generate({ entity: 'pvt', msme: true, tds: true }, from, to)
       .concat(generate({ entity: 'llp' }, from, to))
       .filter(function (e) { return e.kind !== 'gst' && e.form !== 'Advance tax' && e.form !== 'AGM'; })
       .filter(function (e) { var k = e.form + iso(e.date); if (seen[k]) return false; seen[k] = 1; return true; })

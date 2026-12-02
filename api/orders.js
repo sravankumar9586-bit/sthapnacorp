@@ -79,7 +79,7 @@ module.exports = async function (req, res) {
       await Promise.all([
         M.clientEmail(row, `Request ${row.ref} received: ${o.service}`, 'We have your request', `
           <p>Hi ${e(M.firstName(o.name))}, thank you for choosing SthapnaCorp for <strong>${e(o.service)}</strong>.</p>
-          <p>We are reviewing your request and will match a verified professional who does this work, usually within one working day. ${row.quote_amount != null ? `The price is ${M.rupees(M.payout(row).total)} (expert's fee ${M.rupees(row.quote_amount)} + SthapnaCorp platform fee ${M.rupees(M.payout(row).platform_fee)}); you pay once your expert confirms.` : 'Your expert will send you a quote on your order page; nothing is payable until you accept it.'}</p>
+          <p>We are reviewing your request and will match it with an appropriate service specialist, usually within one working day. ${row.quote_amount != null ? `The price is ${M.rupees(M.payout(row).total)} (expert's fee ${M.rupees(row.quote_amount)} + SthapnaCorp platform fee ${M.rupees(M.payout(row).platform_fee)}); you pay once your expert confirms.` : 'Your expert will send you a quote on your order page; nothing is payable until you accept it.'}</p>
           <p>You can chat with your expert, share documents and follow every step on your request page.</p>`),
         M.safeSend({
           to: M.OWNER(), replyTo: o.email,
@@ -147,7 +147,7 @@ module.exports = async function (req, res) {
         const pro = await M.allocate(row.id, 'admin', { notify: false });
         await M.clientEmail(row, `Request ${row.ref} received: ${svc.name}`, 'We have your request', `
           <p>Hi ${e(M.firstName(lead.name))}, as discussed, we have placed your request for <strong>${e(svc.name)}</strong> on SthapnaCorp.</p>
-          <p>We are matching a verified professional to it. You can chat with them, share documents, see the price and pay on your request page.</p>`);
+          <p>We are matching it with an appropriate service specialist. You can chat with them, share documents, see the price and pay on your request page.</p>`);
         return res.status(200).json({ ok: true, ref: row.ref, assigned_to: pro ? pro.name : null });
       }
       const id = Number(b.order_id);
