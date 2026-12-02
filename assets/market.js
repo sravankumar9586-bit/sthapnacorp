@@ -170,7 +170,8 @@
         action = '<div class="action-card"><div class="label">How was your expert?</div><div class="rate" id="rate">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars">☆</button>'; }).join('') + '</div>' +
           '<textarea class="input" id="review" rows="2" maxlength="1000" placeholder="Anything you want to tell us (optional)"></textarea><button class="btn btn-navy" id="rate-btn" style="margin-top:10px">Submit rating</button></div>';
       } else if (o.rating) {
-        action = '<div class="action-card soft">You rated this order <span class="stars">' + stars(o.rating) + '</span>. Thank you!</div>';
+        action = '<div class="action-card soft"><div>You rated this order <span class="stars">' + stars(o.rating) + '</span>. Thank you!' +
+          (o.rating >= 4 ? '<br><a class="btn btn-gold btn-sm" style="margin-top:8px" href="https://g.page/r/CeqE5ELs1IReEBM/review" target="_blank" rel="noopener">Review SthapnaCorp on Google</a>' : '') + '</div></div>';
       } else if (o.step === 0 && o.status !== 'cancelled') {
         action = '<div class="action-card soft"><div class="pulse"></div> We are finding the right expert for you. You will get an email as soon as one is assigned.</div>';
       }
