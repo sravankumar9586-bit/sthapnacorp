@@ -122,10 +122,10 @@ module.exports = async function (req, res) {
       await query('UPDATE orders SET status = $1, accepted_at = NOW() WHERE id = $2', [next, o.id]);
       await M.addEvent(o.id, 'provider', 'status', next === 'quoted'
         ? `Your expert ${M.shortName(p.name)} (${p.qualification}) is ready. Pay ${M.rupees(M.payout(o).total)} to start.`
-        : `Your expert ${M.shortName(p.name)} (${p.qualification}) has taken your order and will share a quote here shortly.`);
-      await M.clientEmail(o, `Order ${o.ref}: your expert is ready`, 'Your expert is ready', `
+        : `Your expert ${M.shortName(p.name)} (${p.qualification}) has taken your request and will share a quote here shortly.`);
+      await M.clientEmail(o, `Request ${o.ref}: your expert is ready`, 'Your expert is ready', `
         <p>Hi ${e(M.firstName(o.name))}, <strong>${e(M.shortName(p.name))}</strong>, a ${e(p.qualification)} on SthapnaCorp, is handling your <strong>${e(o.service)}</strong>.</p>
-        <p>${next === 'quoted' ? `Pay ${M.rupees(M.payout(o).total)} on your order page and work starts right away.` : 'They will review your requirement and send a quote on your order page. You can message them there and share documents.'}</p>`);
+        <p>${next === 'quoted' ? `Pay ${M.rupees(M.payout(o).total)} on your request page and work starts right away.` : 'They will review your requirement and send a quote on your request page. You can message them there and share documents.'}</p>`);
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'decline') {
@@ -146,7 +146,7 @@ module.exports = async function (req, res) {
       await query("UPDATE orders SET quote_amount = $1, quote_note = $2, status = 'quoted' WHERE id = $3", [amount, note || null, o.id]);
       await M.addEvent(o.id, 'provider', 'quote', `Quote: ${M.rupees(M.payout(Object.assign({}, o, { quote_amount: amount })).total)} (expert fee ${M.rupees(amount)} + platform fee)${note ? ' — ' + note : ''}`);
       const qm = M.payout(Object.assign({}, o, { quote_amount: amount }));
-      await M.clientEmail(o, `Quote for order ${o.ref}: ${M.rupees(qm.total)}`, 'Your quote is ready', `
+      await M.clientEmail(o, `Quote for request ${o.ref}: ${M.rupees(qm.total)}`, 'Your quote is ready', `
         <p>Hi ${e(M.firstName(o.name))}, your quote for <strong>${e(o.service)}</strong> is <strong>${M.rupees(qm.total)}</strong>: expert's professional fee ${M.rupees(qm.price)} + SthapnaCorp platform fee ${M.rupees(qm.platform_fee)}.</p>
         ${note ? `<p style="background:#F2EEE6;padding:12px;border-radius:6px;white-space:pre-wrap">${e(note)}</p>` : ''}
         <p>Accept and pay on your order page, or ask your expert a question there first.</p>`);
@@ -166,10 +166,10 @@ module.exports = async function (req, res) {
       await query(`UPDATE orders SET status = $1, completed_at = CASE WHEN $1 = 'completed' THEN COALESCE(completed_at, NOW()) ELSE completed_at END WHERE id = $2`, [status, o.id]);
       const label = status !== o.status ? M.STATUS_LABEL[status] : '';
       await M.addEvent(o.id, 'provider', 'update', [label, message].filter(Boolean).join(': '));
-      await M.clientEmail(o, `Order ${o.ref}: ${label || 'update from your expert'}`, label || 'Update on your order', `
+      await M.clientEmail(o, `Request ${o.ref}: ${label || 'update from your expert'}`, label || 'Update on your request', `
         <p>Hi ${e(M.firstName(o.name))}, there is an update on your <strong>${e(o.service)}</strong>:</p>
         <p style="background:#E8EDF5;padding:12px;border-radius:6px">${label ? '<strong>' + e(label) + '</strong><br>' : ''}${e(message)}</p>
-        ${status === 'completed' ? '<p>Thank you for using SthapnaCorp. Please rate your expert on your order page; it takes ten seconds.</p><p>Happy with the service? A short Google review helps other businesses find us: <a href="https://g.page/r/CeqE5ELs1IReEBM/review">Review SthapnaCorp on Google</a></p>' : ''}`);
+        ${status === 'completed' ? '<p>Thank you for using SthapnaCorp. Please rate your expert on your request page; it takes ten seconds.</p><p>Happy with the service? A short Google review helps other businesses find us: <a href="https://g.page/r/CeqE5ELs1IReEBM/review">Review SthapnaCorp on Google</a></p>' : ''}`);
       if (status === 'completed' && o.status !== 'completed') {
         const m = M.payout(o);
         await M.safeSend({ to: M.OWNER(), subject: `Order ${o.ref} completed by ${p.name} — pay out ${M.rupees(m.expert_earning)}`, html: mail.layout('Order completed', `<p>${e(o.service)} for ${e(o.name)}.</p><p>Customer paid ${M.rupees(m.total)} · expert's professional fee ${M.rupees(m.price)} (pay in full) · SthapnaCorp platform fee ${M.rupees(m.platform_fee)}.</p><p>Mark the payout in the admin panel once paid.</p>`) });

@@ -169,7 +169,7 @@ async function clientEmail(o, subject, title, bodyHtml) {
   if (!o.email) return;
   await safeSend({
     to: o.email, replyTo: OWNER(), subject, html: mail.layout(title, bodyHtml + `
-      <p><a href="${orderUrl(o)}" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open order ${mail.esc(o.ref)}</a></p>
+      <p><a href="${orderUrl(o)}" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open request ${mail.esc(o.ref)}</a></p>
       <p style="font-size:13px;color:#7E786F">Questions? Reply to this email or WhatsApp ${SUPPORT_PHONE} quoting ${mail.esc(o.ref)}.</p>`),
   });
 }
@@ -185,7 +185,7 @@ async function postMessage(o, sender, body) {
   const e = mail.esc;
   const quote = `<p style="background:#F2EEE6;padding:12px;border-radius:6px;white-space:pre-wrap">${e(body)}</p>`;
   if (sender !== 'client') {
-    await clientEmail(o, `New message on order ${o.ref}`, sender === 'admin' ? 'Message from SthapnaCorp' : 'Message from your expert', quote + '<p>Reply from your order page.</p>');
+    await clientEmail(o, `New message on request ${o.ref}`, sender === 'admin' ? 'Message from SthapnaCorp' : 'Message from your expert', quote + '<p>Reply from your request page.</p>');
   }
   if (sender !== 'expert' && o.provider_id && WORKING.concat('completed').includes(o.status)) {
     const p = (await query('SELECT name, email FROM providers WHERE id = $1', [o.provider_id])).rows[0];
@@ -201,7 +201,7 @@ async function markPaid(o, ref, actor) {
                status = CASE WHEN status IN ('quoted','approved','accepted') THEN 'paid' ELSE status END WHERE id = $2`, [ref || null, o.id]);
   const m = payout(o);
   await addEvent(o.id, actor, 'paid', `Payment of ${rupees(m.total)} received. Your expert will start now.`);
-  await clientEmail(o, `Payment received for order ${o.ref}`, 'Payment received', `<p>Thank you. We have received ${rupees(m.total)} for <strong>${mail.esc(o.service)}</strong>. Your expert will start work and keep you updated on your order page.</p>`);
+  await clientEmail(o, `Payment received for request ${o.ref}`, 'Payment received', `<p>Thank you. We have received ${rupees(m.total)} for <strong>${mail.esc(o.service)}</strong>. Your expert will start work and keep you updated on your request page.</p>`);
   if (o.provider_id) {
     const p = (await query('SELECT name, email FROM providers WHERE id = $1', [o.provider_id])).rows[0];
     if (p) await safeSend({ to: p.email, subject: `Paid: start job ${o.ref} (${o.service})`, html: mail.layout('Customer has paid', `<p>The customer has paid for <strong>${mail.esc(o.service)}</strong>. Please start the work and post updates on your jobs page.</p><p><a href="${SITE}/provider">Open my jobs</a></p>`) });
