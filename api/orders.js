@@ -73,19 +73,20 @@ module.exports = async function (req, res) {
       }
 
       await M.reassignStale().catch((err) => console.error('stale check failed:', err.message));
-      const pro = await M.allocate(row.id, 'system').catch((err) => { console.error('allocate failed:', err.message); return null; });
+      const pro = await M.allocate(row.id, 'system', { notify: false }).catch((err) => { console.error('allocate failed:', err.message); return null; });
+      const top = pro ? [] : await M.suggestExperts(row, 3).catch(() => []);
       const digits = o.mobile.replace(/\D/g, '');
       await Promise.all([
         M.clientEmail(row, `Request ${row.ref} received: ${o.service}`, 'We have your request', `
           <p>Hi ${e(M.firstName(o.name))}, thank you for choosing SthapnaCorp for <strong>${e(o.service)}</strong>.</p>
-          <p>We are assigning a verified expert to your request. ${row.quote_amount != null ? `The price is ${M.rupees(M.payout(row).total)} (expert's fee ${M.rupees(row.quote_amount)} + SthapnaCorp platform fee ${M.rupees(M.payout(row).platform_fee)}); you pay once your expert confirms.` : 'Your expert will send you a quote on your order page; nothing is payable until you accept it.'}</p>
+          <p>We are reviewing your request and will match a verified professional who does this work, usually within one working day. ${row.quote_amount != null ? `The price is ${M.rupees(M.payout(row).total)} (expert's fee ${M.rupees(row.quote_amount)} + SthapnaCorp platform fee ${M.rupees(M.payout(row).platform_fee)}); you pay once your expert confirms.` : 'Your expert will send you a quote on your order page; nothing is payable until you accept it.'}</p>
           <p>You can chat with your expert, share documents and follow every step on your request page.</p>`),
         M.safeSend({
           to: M.OWNER(), replyTo: o.email,
-          subject: `New order ${row.ref}: ${o.service} — ${o.name}${pro ? ' → ' + pro.name : ' (unassigned)'}`,
+          subject: `New order ${row.ref}: ${o.service} — ${o.name}${pro ? ' → ' + pro.name : ' — choose an expert'}`,
           html: mail.layout('New order', `<p><strong>${e(o.service)}</strong> · ${e(o.city)}${row.quote_amount != null ? ' · ' + M.rupees(row.quote_amount) : ''}</p>
             <p>${e(o.name)} · <a href="https://wa.me/${digits.length === 10 ? '91' + digits : digits}">${e(o.mobile)}</a> · ${e(o.email)} · ${e(o.company || '—')}</p>
-            <p>${e(o.details || '')}</p><p>Offered to: <strong>${pro ? e(pro.name) : 'nobody yet'}</strong></p><p><a href="${M.SITE}/admin">Open admin panel</a></p>`),
+            <p>${e(o.details || '')}</p>${pro ? `<p>Offered to: <strong>${e(pro.name)}</strong></p>` : M.suggestHtml(top)}<p><a href="${M.SITE}/admin">Open admin panel</a></p>`),
         }),
       ]);
       return res.status(200).json({ ok: true, ref: row.ref, url: `/my?t=${row.token}`, signed_in: newSession });
@@ -112,6 +113,7 @@ module.exports = async function (req, res) {
                 (SELECT COUNT(*)::int FROM order_messages m WHERE m.order_id = o.id) AS message_count
          FROM orders o LEFT JOIN providers p ON p.id = o.provider_id ORDER BY o.created_at DESC LIMIT 500`
       );
+      for (const o of r.rows) if (['new', 'unassigned'].includes(o.status)) o.suggested = await M.suggestExperts(o, 3).catch(() => []);
       return res.status(200).json(r.rows.map((o) => Object.assign(o, { money: M.payout(o) })));
     }
 
@@ -142,10 +144,10 @@ module.exports = async function (req, res) {
         await M.addEvent(row.id, 'admin', 'created', 'Request placed by SthapnaCorp on your behalf');
         await query("UPDATE leads SET status = CASE WHEN status = 'new' THEN 'contacted' ELSE status END, notes = TRIM(BOTH E'\n' FROM COALESCE(notes, '') || E'\n' || $1) WHERE id = $2",
           ['Converted to order ' + row.ref, lead.id]);
-        const pro = await M.allocate(row.id, 'admin');
+        const pro = await M.allocate(row.id, 'admin', { notify: false });
         await M.clientEmail(row, `Request ${row.ref} received: ${svc.name}`, 'We have your request', `
           <p>Hi ${e(M.firstName(lead.name))}, as discussed, we have placed your request for <strong>${e(svc.name)}</strong> on SthapnaCorp.</p>
-          <p>A verified expert is being assigned. You can chat with them, share documents, see the price and pay on your request page.</p>`);
+          <p>We are matching a verified professional to it. You can chat with them, share documents, see the price and pay on your request page.</p>`);
         return res.status(200).json({ ok: true, ref: row.ref, assigned_to: pro ? pro.name : null });
       }
       const id = Number(b.order_id);
@@ -160,7 +162,7 @@ module.exports = async function (req, res) {
           await M.assignTo(o, p, 'admin');
         } else {
           if (o.provider_id) await query("UPDATE orders SET declined_by = array_append(declined_by, provider_id), status = 'new', provider_id = NULL WHERE id = $1", [id]);
-          await M.allocate(id, 'admin');
+          await M.allocate(id, 'admin-auto');
         }
         return res.status(200).json({ ok: true });
       }

@@ -180,7 +180,7 @@ tbody tr:last-child td{border-bottom:none}
       <div class="admin-header">
         <div>
           <h1 style="font-size:26px;color:var(--navy)">Orders</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Orders go automatically to an online, approved expert (work type, city, workload, rating). Not accepted in 12 hours → next expert. <strong>Needs an expert</strong> = nobody available: assign it yourself. Customers pay SthapnaCorp; experts start only after payment. Pass the expert's full professional fee to them after completion and click <strong>Paid out</strong>; the platform fee is SthapnaCorp's revenue.</p>
+          <p style="font-size:14px;color:var(--ink3);margin-top:3px">New requests wait here for you to choose an expert: pick one from the list (★ = suggested by work type, city, workload and rating), or choose <strong>Offer to best match</strong>. The expert has 12 hours to accept; if they decline or don't respond, the request comes back to you. Customers pay SthapnaCorp; experts start only after payment. Pass the expert's professional fee to them after completion and click <strong>Paid out</strong>; the platform fee is SthapnaCorp's revenue.</p>
         </div>
         <button class="btn btn-ghost btn-sm" onclick="exportOrdersCSV()">⬇ Export orders</button>
       </div>
@@ -216,7 +216,7 @@ tbody tr:last-child td{border-bottom:none}
       <div class="admin-header">
         <div>
           <h1 style="font-size:26px;color:var(--navy)">Services &amp; prices</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Your menu. Price = the expert's professional fee, paid to the expert in full. Customers see it plus SthapnaCorp's platform fee (15%, minimum ₹199) as one all-in price, with the split shown at checkout. Leave the price blank for "Quote in 1 working day": the expert sends a quote. Untick "shown" to hide a service. Changes save automatically and appear on the site within 2 minutes.</p>
+          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Your menu. Price = the expert's professional fee. Customers see it plus SthapnaCorp's platform fee (15%, minimum ₹199) as one all-in price, with the split shown at checkout. Leave the price blank for "Quote in 1 working day": the expert sends a quote. Untick "shown" to hide a service. Changes save automatically and appear on the site within 2 minutes.</p>
         </div>
       </div>
       <div class="table-wrap"><div style="overflow-x:auto"><table>
@@ -721,7 +721,7 @@ async function leadToOrder(id){
   const city = document.getElementById('lo-city-'+id).value;
   try {
     const j = await adminApi('/api/orders','POST',{action:'from_lead', lead_id:id, service_slug:svc, city});
-    alert(`Order ${j.ref} created`+(j.assigned_to?` and offered to ${j.assigned_to}.`:'. No expert matched yet: assign one in the Orders tab.'));
+    alert(`Order ${j.ref} created`+(j.assigned_to?` and offered to ${j.assigned_to}.`:'. Choose an expert for it in the Orders tab.'));
     await loadLeads(); loadOrders().catch(()=>{});
   } catch(e){ alert('Could not create the order: '+e.message); }
 }
@@ -846,8 +846,9 @@ async function loadOrders(){
     const pre = ['new','unassigned','assigned'].includes(o.status);
     const proSel = pre ? `<select class="status-select" onchange="assignOrder(${Number(o.id)}, this.value)" style="max-width:190px">
         <option value="">${o.provider_name?esc(o.provider_name):'— choose —'}</option>
-        <option value="auto">↻ Auto-assign next match</option>
-        ${approved.filter(p=>p.id!==o.provider_id).map(p=>`<option value="${Number(p.id)}">${esc(p.name)} (${esc(p.city)})${p.available?'':' · offline'}</option>`).join('')}
+        <option value="auto">↻ Offer to best match</option>
+        ${(o.suggested||[]).length?`<optgroup label="Suggested">${o.suggested.map(p=>`<option value="${Number(p.id)}">★ ${esc(p.name)} (${esc(p.city)}, ${Number(p.open_count)} open)</option>`).join('')}</optgroup><optgroup label="All approved">`:''}
+        ${approved.filter(p=>p.id!==o.provider_id).map(p=>`<option value="${Number(p.id)}">${esc(p.name)} (${esc(p.city)})${p.available?'':' · offline'}</option>`).join('')}${(o.suggested||[]).length?'</optgroup>':''}
       </select>` : esc(o.provider_name||'—');
     const bad = ['unassigned','new','approved'].includes(o.status);
     const m = o.money;

@@ -1,19 +1,22 @@
 // Marketplace core: matching orders to experts, order history, payments config and notification emails.
 // SthapnaCorp owns the customer: experts see the requirement and talk to the customer only through
 // the order chat. The customer pays SthapnaCorp the expert's professional fee plus SthapnaCorp's own,
-// separately shown platform fee; the professional fee is passed on to the expert in full (no fee sharing).
+// separately shown platform fee.
 const crypto = require('crypto');
 const { query } = require('./db');
 const mail = require('./mail');
 
 const SITE = process.env.SITE_URL || 'https://www.sthapnacorp.com';
 const OWNER = () => process.env.NOTIFY_EMAIL || process.env.SMTP_USER;
-const ACCEPT_HOURS = 12; // an expert who has not accepted by then loses the order to the next match
+const ACCEPT_HOURS = 12; // an expert who has not accepted by then loses the order
 const OPEN = ['assigned', 'accepted', 'quoted', 'approved', 'paid', 'in_progress'];
 const WORKING = ['accepted', 'quoted', 'approved', 'paid', 'in_progress'];
 const SUPPORT_PHONE = '+91 86861 45656';
 const PLATFORM_FEE_PCT = Number(process.env.PLATFORM_FEE_PCT || 15);
 const PLATFORM_FEE_MIN = Number(process.env.PLATFORM_FEE_MIN || 199);
+// Assignment is manual by default: new requests wait in admin with suggested experts, and SthapnaCorp
+// chooses who gets each one. Set AUTO_ASSIGN=on to offer requests to the best match automatically.
+const AUTO_ASSIGN = /^(1|on|true|yes)$/i.test(process.env.AUTO_ASSIGN || '');
 
 // What the customer sees. Reassignments between experts stay invisible to them.
 const STATUS_LABEL = {
@@ -87,7 +90,7 @@ async function expertCard(providerId) {
 
 // Best expert for an order: online, offers the category, has room, has not declined it;
 // same city first, then the lightest current load, then the better rating, then whoever waited longest.
-async function pickProvider(o) {
+async function rankProviders(o) {
   const r = await query(
     `SELECT p.*, (SELECT COUNT(*)::int FROM orders x WHERE x.provider_id = p.id AND x.status = ANY($3)) AS open_count,
             (SELECT AVG(rating) FROM orders x WHERE x.provider_id = p.id AND x.rating IS NOT NULL) AS avg_rating
@@ -107,7 +110,12 @@ async function pickProvider(o) {
     (Number(b.avg_rating) || 4) - (Number(a.avg_rating) || 4) ||
     (a.last_assigned_at ? new Date(a.last_assigned_at).getTime() : 0) - (b.last_assigned_at ? new Date(b.last_assigned_at).getTime() : 0) ||
     a.id - b.id);
-  return fits[0] || null;
+  return fits;
+}
+async function pickProvider(o) { return (await rankProviders(o))[0] || null; }
+// Up to n experts SthapnaCorp might offer the request to, best first (for the admin panel and emails).
+async function suggestExperts(o, n) {
+  return (await rankProviders(o)).slice(0, n || 3).map((p) => ({ id: p.id, name: p.name, qualification: p.qualification, city: p.city, open_count: p.open_count }));
 }
 
 async function assignTo(o, p, actor) {
@@ -123,35 +131,47 @@ async function assignTo(o, p, actor) {
       <p>Hi ${e(firstName(p.name))}, a new SthapnaCorp job matches your work.</p>
       <p style="background:#E8EDF5;padding:12px;border-radius:6px"><strong>${e(o.service)}</strong><br>
       City: ${e(o.city || '—')}<br>${o.company ? 'Business: ' + e(o.company) + '<br>' : ''}
-      ${o.quote_amount != null ? 'Your professional fee (fixed): ' + rupees(o.quote_amount) + ', paid to you in full<br>' : ''}
+      ${o.quote_amount != null ? 'Your professional fee (fixed): ' + rupees(o.quote_amount) + '<br>' : ''}
       ${o.details ? 'Requirement: ' + e(o.details) : ''}</p>
-      <p>Accept it within ${ACCEPT_HOURS} hours, or decline so it goes to the next expert.</p>
+      <p>Accept it within ${ACCEPT_HOURS} hours, or decline it if you cannot take it on.</p>
       <p><a href="${SITE}/provider" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my jobs</a></p>`),
   });
 }
 
-// Assigns the order to the next match, or flags it for the owner when nobody fits.
-async function allocate(orderId, actor) {
+// Manual mode (default): the request waits for SthapnaCorp, and the owner is emailed the suggested experts.
+// Automatic mode, or the admin's "offer to best match" ('admin-auto'): offered to the best match straight away.
+// opts.notify = false skips the owner email when the caller already sends one.
+async function allocate(orderId, actor, opts) {
+  opts = opts || {};
   const o = (await query('SELECT * FROM orders WHERE id = $1', [orderId])).rows[0];
   if (!o || !['new', 'unassigned', 'assigned'].includes(o.status)) return null;
-  const p = await pickProvider(o);
-  if (p) { await assignTo(o, p, actor || 'system'); return p; }
+  const manual = !AUTO_ASSIGN && actor !== 'admin-auto';
+  const p = manual ? null : await pickProvider(o);
+  if (p) { await assignTo(o, p, actor === 'admin-auto' ? 'admin' : actor || 'system'); return p; }
   if (o.status !== 'unassigned') {
     await query("UPDATE orders SET status = 'unassigned', provider_id = NULL, assigned_at = NULL WHERE id = $1", [o.id]);
-    await addEvent(o.id, 'system', 'unassigned', 'No available expert matched; owner alerted', false);
-    await safeSend({
-      to: OWNER(),
-      subject: `Order ${o.ref} needs an expert: ${o.service}`,
-      html: mail.layout('Order waiting for an expert', `
-        <p>No approved, online expert currently covers <strong>${mail.esc(o.service)}</strong>${o.city ? ' in ' + mail.esc(o.city) : ''} with free capacity.</p>
-        <p>Assign it yourself in the admin panel, or approve an expert who covers this category.</p>
-        <p><a href="${SITE}/admin">Open admin panel</a></p>`),
-    });
+    await addEvent(o.id, 'system', 'unassigned', manual ? 'Waiting for SthapnaCorp to choose an expert' : 'No available expert matched; owner alerted', false);
+    if (opts.notify !== false) {
+      const top = await suggestExperts(o, 3);
+      await safeSend({
+        to: OWNER(),
+        subject: `Request ${o.ref} needs an expert: ${o.service}`,
+        html: mail.layout('Choose an expert', `
+          <p><strong>${mail.esc(o.service)}</strong>${o.city ? ' · ' + mail.esc(o.city) : ''} is waiting for you to choose an expert.</p>
+          ${suggestHtml(top)}
+          <p><a href="${SITE}/admin">Open admin panel</a></p>`),
+      });
+    }
   }
   return null;
 }
+function suggestHtml(top) {
+  return top.length
+    ? '<p>Suggested (work type, city, workload, rating):</p><ol>' + top.map((x) => `<li>${mail.esc(x.name)} · ${mail.esc(x.qualification)} · ${mail.esc(x.city)} · ${x.open_count} open</li>`).join('') + '</ol>'
+    : '<p>No approved, online expert covers this work yet. Approve one who does, or handle it yourself.</p>';
+}
 
-// Orders an expert sat on past the acceptance window move to the next match.
+// Orders an expert sat on past the acceptance window go back to SthapnaCorp (or, in automatic mode, to the next match).
 async function reassignStale() {
   const r = await query(
     `UPDATE orders SET declined_by = array_append(declined_by, provider_id), status = 'new'
@@ -159,7 +179,7 @@ async function reassignStale() {
     [String(ACCEPT_HOURS)]
   );
   for (const row of r.rows) {
-    await addEvent(row.id, 'system', 'expired', 'Not accepted in time; moved to the next expert', false);
+    await addEvent(row.id, 'system', 'expired', 'Not accepted in time', false);
     await allocate(row.id, 'system');
   }
   return r.rows.length;
@@ -209,7 +229,7 @@ async function markPaid(o, ref, actor) {
   await safeSend({ to: OWNER(), subject: `Payment received: ${o.ref} ${rupees(m.total)}`, html: mail.layout('Payment received', `<p>${mail.esc(o.service)} · ${mail.esc(o.name)} · ${rupees(m.total)} (expert fee ${rupees(m.price)} + platform fee ${rupees(m.platform_fee)}) · ref ${mail.esc(ref || actor)}</p>`) });
 }
 
-// The expert's professional fee goes to the expert in full; SthapnaCorp's platform fee is charged on top.
+// SthapnaCorp's platform fee is charged on top of the expert's professional fee and shown separately.
 function platformFee(fee, pct) {
   const f = Number(fee || 0);
   if (!f) return 0;
@@ -225,5 +245,5 @@ function payout(o) {
 module.exports = {
   ACCEPT_HOURS, OPEN, WORKING, STATUS_LABEL, SITE, OWNER, SUPPORT_PHONE,
   token, hash, clean, rupees, firstName, shortName, payments, cookie, setCookie,
-  addEvent, allocate, assignTo, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, maskContact, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
+  addEvent, allocate, assignTo, suggestExperts, suggestHtml, AUTO_ASSIGN, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, maskContact, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
 };

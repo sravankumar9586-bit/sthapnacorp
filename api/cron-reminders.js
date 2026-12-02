@@ -41,7 +41,7 @@ module.exports = async function (req, res) {
     }
   } catch (err) { console.error('watch failed:', err.message); }
 
-  // Orders a professional did not accept in time move to the next match.
+  // Orders a professional did not accept in time go back to SthapnaCorp.
   await reassignStale().catch((err) => console.error('stale orders failed:', err.message));
 
   // Follow-up agent: nobody should wait on us. Every enquiry, order or expert application that has not been
