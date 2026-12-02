@@ -1,4 +1,4 @@
-// Marketplace pages: ordering, the customer's "My orders" app, partner sign-up and the expert's jobs page.
+// Marketplace pages: ordering, the customer's "My requests" app, partner sign-up and the expert's jobs page.
 (function () {
   var C = window.SCCatalogue;
   var ICONS = { register: '🏢', annual: '📅', changes: '🔁', fema: '🌐', exit: '🚪', tax: '🧾', licences: '📜', telangana: '🏛️', ip: '™️', legal: '⚖️' };
@@ -82,8 +82,8 @@
       f.service_slug.value = s ? s.slug : 'other';
       var st = s ? settings[s.slug] || {} : {};
       $('#svc-picked').innerHTML = s
-        ? '<div><div class="label">You are ordering</div><strong>' + esc(s.name) + '</strong><p>' + esc(s.desc) + '</p><p class="price-line">' + priceLine(s.slug) + (st.note ? ' · ' + esc(st.note) : '') + '</p></div>'
-        : '<div><div class="label">You are ordering</div><strong>Something else</strong><p>Describe it below and we will match the right expert.</p></div>';
+        ? '<div><div class="label">You are requesting</div><strong>' + esc(s.name) + '</strong><p>' + esc(s.desc) + '</p><p class="price-line">' + priceLine(s.slug) + (st.note ? ' · ' + esc(st.note) : '') + '</p></div>'
+        : '<div><div class="label">You are requesting</div><strong>Something else</strong><p>Describe it below and we will match the right expert.</p></div>';
       $('#svc-picked').insertAdjacentHTML('beforeend', '<button type="button" class="btn btn-sm" id="svc-change">Change</button>');
       f.details.required = !s;
       f.details.placeholder = s ? 'Anything the expert should know (optional)' : 'What do you need? e.g. "Bank asked for a CA certificate of net worth"';
@@ -127,7 +127,7 @@
       }).then(function (j) {
         track('generate_lead', { method: 'order', service: picked ? picked.slug : 'other' });
         if (j.url) { location.href = j.url + '&new=1'; return; }
-        msg(m, 'ok', 'Thank you. We have your order and will contact you within one working day.');
+        msg(m, 'ok', 'Thank you. We have your request and will contact you within one working day.');
       }).catch(function (err) {
         msg(m, 'err', err.message + ' You can also WhatsApp us on +91 86861 45656.');
       }).then(function () { btn.disabled = false; });
@@ -151,14 +151,14 @@
       $('#my-orders').innerHTML = j.orders.length ? j.orders.map(function (o) {
         return '<a class="order-tile' + (o.needs_action ? ' attn' : '') + '" href="/my?id=' + o.id + '"><div><div class="meta">' + esc(o.ref) + ' · ' + when(o.created_at) + '</div><strong>' + esc(o.service) + '</strong>' +
           '<div class="st ' + o.status + '">' + esc(o.status_label) + (o.needs_action ? ' · action needed' : '') + '</div></div><span class="go">›</span></a>';
-      }).join('') : '<div class="panel" style="text-align:center"><p>No orders yet.</p><a class="btn btn-gold" href="/order">Order a service</a></div>';
+      }).join('') : '<div class="panel" style="text-align:center"><p>No requests yet.</p><a class="btn btn-gold" href="/order">Get started</a></div>';
     };
     var drawOrder = function (o, keepChat) {
       current = o;
       show('my-order');
       var draft = keepChat && $('#chat-input') ? $('#chat-input').value : '';
       var q = tokenQ ? '&t=' + encodeURIComponent(tokenQ) : '';
-      var stepHtml = o.status === 'cancelled' ? '<p class="callout">This order was cancelled.</p>' :
+      var stepHtml = o.status === 'cancelled' ? '<p class="callout">This request was cancelled.</p>' :
         '<div class="status-steps six">' + STEPS.map(function (s, i) { return '<div class="' + (i < o.step ? 'on' : i === o.step ? 'now' : '') + '">' + s + '</div>'; }).join('') + '</div>';
       var action = '';
       if (o.can.pay || o.can.approve) {
@@ -173,26 +173,26 @@
         action = '<div class="action-card"><div class="label">How was your expert?</div><div class="rate" id="rate">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars">☆</button>'; }).join('') + '</div>' +
           '<textarea class="input" id="review" rows="2" maxlength="1000" placeholder="Anything you want to tell us (optional)"></textarea><button class="btn btn-navy" id="rate-btn" style="margin-top:10px">Submit rating</button></div>';
       } else if (o.rating) {
-        action = '<div class="action-card soft"><div>You rated this order <span class="stars">' + stars(o.rating) + '</span>. Thank you!' +
+        action = '<div class="action-card soft"><div>You rated this request <span class="stars">' + stars(o.rating) + '</span>. Thank you!' +
           (o.rating >= 4 ? '<br><a class="btn btn-gold btn-sm" style="margin-top:8px" href="https://g.page/r/CeqE5ELs1IReEBM/review" target="_blank" rel="noopener">Review SthapnaCorp on Google</a>' : '') + '</div></div>';
       } else if (o.step === 0 && o.status !== 'cancelled') {
         action = '<div class="action-card soft"><div class="pulse"></div> We are finding the right expert for you. You will get an email as soon as one is assigned.</div>';
       }
       var ex = o.expert;
       var expertHtml = ex ? '<div class="pro-card"><div class="av">' + esc(ex.name.charAt(0)) + '</div><div><div class="label">Your SthapnaCorp expert</div><strong>' + esc(ex.name) + '</strong> · ' + esc(ex.qualification) +
-        '<br><span class="small">' + (ex.rating ? '<span class="stars">★ ' + ex.rating + '</span> (' + ex.ratings + ') · ' : '') + (ex.completed ? ex.completed + ' orders completed · ' : 'New on SthapnaCorp · ') + esc(ex.city) + '</span></div></div>' : '';
+        '<br><span class="small">' + (ex.rating ? '<span class="stars">★ ' + ex.rating + '</span> (' + ex.ratings + ') · ' : '') + (ex.completed ? ex.completed + ' requests completed · ' : 'New on SthapnaCorp · ') + esc(ex.city) + '</span></div></div>' : '';
       $('#my-order').innerHTML =
-        (tokenQ && !o.signed_in ? '' : '<a class="back" href="/my">‹ My orders</a>') +
-        (qs.get('new') ? '<div class="form-msg ok" style="display:block;margin-bottom:14px">Order placed. We have emailed you a link to this page.</div>' : '') +
-        '<div class="panel"><div class="label">Order ' + esc(o.ref) + ' · ' + when(o.created_at) + '</div><h2 style="margin:6px 0 4px">' + esc(o.service) + '</h2>' +
+        (tokenQ && !o.signed_in ? '' : '<a class="back" href="/my">‹ My requests</a>') +
+        (qs.get('new') ? '<div class="form-msg ok" style="display:block;margin-bottom:14px">Request submitted. We have emailed you a link to this page.</div>' : '') +
+        '<div class="panel"><div class="label">Request ' + esc(o.ref) + ' · ' + when(o.created_at) + '</div><h2 style="margin:6px 0 4px">' + esc(o.service) + '</h2>' +
         '<p class="muted">' + esc(o.city || '') + ' · <strong>' + esc(o.status_label) + '</strong></p>' + stepHtml + action + expertHtml + '</div>' +
         '<div class="my-grid"><div class="panel"><h3>Chat with ' + (ex ? 'your expert' : 'SthapnaCorp') + '</h3><div class="chat" id="chat">' + chatHtml(o.messages, 'client') + '</div>' +
         (o.can.message ? '<form class="chat-form" id="chat-form"><textarea class="input" id="chat-input" rows="2" maxlength="3000" placeholder="Type a message"></textarea><div class="chat-acts"><label class="btn btn-sm file-btn">📎 Attach<input type="file" id="file-input" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label><button class="btn btn-navy btn-sm" type="submit">Send</button></div><div class="form-msg" role="status"></div></form>' : '') +
         '</div><div><div class="panel"><h3>Documents</h3>' + filesHtml(o.files, q) + '</div>' +
         '<div class="panel" style="margin-top:16px"><h3>Updates</h3><ul class="timeline">' + o.events.slice().reverse().map(function (e) { return '<li><time>' + when(e.at) + '</time>' + esc(e.message) + '</li>'; }).join('') + '</ul></div>' +
         '<div class="panel" style="margin-top:16px"><h3>Free due-date reminders</h3><p class="small">Get an email before every ROC, GST and income-tax deadline for your business. Free, and you can unsubscribe any time.</p><a class="btn btn-sm" href="/#calendar">Set up reminders</a></div>' +
-        '<div class="panel" style="margin-top:16px"><h3>Need help?</h3><p class="small">WhatsApp SthapnaCorp on <a href="' + SUPPORT_WA + '?text=' + encodeURIComponent('Hi, about order ' + o.ref) + '" target="_blank" rel="noopener">' + esc(o.support_phone) + '</a> quoting ' + esc(o.ref) + '.</p>' +
-        (o.can.cancel ? '<button class="btn btn-sm" id="cancel-btn">Cancel order</button>' : '') + '</div></div></div>';
+        '<div class="panel" style="margin-top:16px"><h3>Need help?</h3><p class="small">WhatsApp SthapnaCorp on <a href="' + SUPPORT_WA + '?text=' + encodeURIComponent('Hi, about request ' + o.ref) + '" target="_blank" rel="noopener">' + esc(o.support_phone) + '</a> quoting ' + esc(o.ref) + '.</p>' +
+        (o.can.cancel ? '<button class="btn btn-sm" id="cancel-btn">Cancel request</button>' : '') + '</div></div></div>';
       if (draft) $('#chat-input').value = draft;
       var chat = $('#chat'); chat.scrollTop = chat.scrollHeight;
     };
@@ -221,7 +221,7 @@
       }
       if (t.id === 'approve-btn') { t.disabled = true; act({ action: 'approve' }).catch(function (e) { alert(e.message); t.disabled = false; }); }
       if (t.id === 'cancel-btn') {
-        var reason = prompt('Cancel this order? Tell us why (optional):');
+        var reason = prompt('Cancel this request? Tell us why (optional):');
         if (reason === null) return;
         act({ action: 'cancel', reason: reason }).catch(function (e) { alert(e.message); });
       }
@@ -267,7 +267,7 @@
         api('/api/my', 'POST', { action: 'code', email: form.elements.email.value }).then(function () {
           $('#code-field').hidden = false; form.elements.code.focus();
           $('button', form).textContent = 'Sign in';
-          msg(m, 'ok', 'If you have ordered with this email, a 6-digit code is on its way. It is valid for 10 minutes.');
+          msg(m, 'ok', 'If you have used SthapnaCorp with this email, a 6-digit code is on its way. It is valid for 10 minutes.');
         }).catch(function (e) { msg(m, 'err', e.message); });
         return;
       }

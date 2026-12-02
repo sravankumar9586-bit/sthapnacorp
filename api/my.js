@@ -70,7 +70,7 @@ module.exports = async function (req, res) {
         if (recent.rows[0].n < 3) {
           const code = String(crypto.randomInt(100000, 1000000));
           await query("INSERT INTO customer_tokens (token_hash, customer_id, kind, expires_at) VALUES ($1,$2,'code', NOW() + INTERVAL '10 minutes') ON CONFLICT (token_hash) DO UPDATE SET used = FALSE, attempts = 0, expires_at = EXCLUDED.expires_at", [M.hash(c.id + ':' + code), c.id]);
-          await M.safeSend({ to: c.email, subject: `${code} is your SthapnaCorp sign-in code`, html: mail.layout('Your sign-in code', `<p>Hi ${e(M.firstName(c.name))}, enter this code to see your orders. It is valid for 10 minutes.</p><p style="font:bold 30px monospace;letter-spacing:6px;color:#0D1B3E">${code}</p><p style="font-size:13px;color:#7E786F">If you did not ask for this, ignore this email.</p>`) });
+          await M.safeSend({ to: c.email, subject: `${code} is your SthapnaCorp sign-in code`, html: mail.layout('Your sign-in code', `<p>Hi ${e(M.firstName(c.name))}, enter this code to see your requests. It is valid for 10 minutes.</p><p style="font:bold 30px monospace;letter-spacing:6px;color:#0D1B3E">${code}</p><p style="font-size:13px;color:#7E786F">If you did not ask for this, ignore this email.</p>`) });
         }
       }
       return res.status(200).json({ ok: true });
@@ -100,7 +100,7 @@ module.exports = async function (req, res) {
     if (req.method === 'GET') {
       if (req.query.t || req.query.id) {
         const o = await findOrder(req, cust);
-        if (!o) return res.status(404).json({ error: 'We could not find this order. Sign in, or use the link in your order email.' });
+        if (!o) return res.status(404).json({ error: 'We could not find this request. Sign in, or use the link in your request email.' });
         return res.status(200).json(Object.assign(await detail(o), { signed_in: !!cust && cust.id === o.customer_id }));
       }
       if (!cust) return res.status(401).json({ error: 'Please sign in.' });
@@ -110,18 +110,18 @@ module.exports = async function (req, res) {
 
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
     const o = await findOrder(req, cust);
-    if (!o) return res.status(404).json({ error: 'Order not found.' });
+    if (!o) return res.status(404).json({ error: 'Request not found.' });
     const d = await detail(o);
 
     if (b.action === 'message') {
       const body = M.clean(b.body, 3000);
       if (!body) return res.status(400).json({ error: 'Write a message.' });
-      if (!d.can.message) return res.status(400).json({ error: 'This order is closed.' });
+      if (!d.can.message) return res.status(400).json({ error: 'This request is closed.' });
       await M.postMessage(o, 'client', body);
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'pay') {
-      if (!d.can.pay) return res.status(400).json({ error: 'There is nothing to pay on this order right now.' });
+      if (!d.can.pay) return res.status(400).json({ error: 'There is nothing to pay on this request right now.' });
       const rz = await razorpay('/orders', { amount: Math.round(M.payout(o).total * 100), currency: 'INR', receipt: o.ref, notes: { order: o.ref, service: o.service.slice(0, 200) } });
       await query('UPDATE orders SET rzp_order_id = $1 WHERE id = $2', [rz.id, o.id]);
       return res.status(200).json({ key_id: d.payments.key_id, rzp_order_id: rz.id, amount: rz.amount, name: o.name, email: o.email, mobile: o.mobile, description: `${o.ref} · ${o.service}` });
@@ -132,7 +132,7 @@ module.exports = async function (req, res) {
       const expected = secret && o.rzp_order_id ? crypto.createHmac('sha256', secret).update(o.rzp_order_id + '|' + String(b.razorpay_payment_id || '')).digest('hex') : '';
       const sig = String(b.razorpay_signature || '');
       if (!expected || sig.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) {
-        return res.status(400).json({ error: 'We could not confirm the payment. If money was debited, WhatsApp us on ' + M.SUPPORT_PHONE + ' with your order number.' });
+        return res.status(400).json({ error: 'We could not confirm the payment. If money was debited, WhatsApp us on ' + M.SUPPORT_PHONE + ' with your request number.' });
       }
       await M.markPaid(o, M.clean(b.razorpay_payment_id, 80), 'client');
       return res.status(200).json({ ok: true });
@@ -145,7 +145,7 @@ module.exports = async function (req, res) {
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'rate') {
-      if (!d.can.rate) return res.status(400).json({ error: 'You can rate once the order is completed.' });
+      if (!d.can.rate) return res.status(400).json({ error: 'You can rate once the request is completed.' });
       const stars = Math.round(Number(b.stars));
       if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'Choose 1 to 5 stars.' });
       await query('UPDATE orders SET rating = $1, review = $2 WHERE id = $3', [stars, M.clean(b.review, 1000) || null, o.id]);
@@ -153,9 +153,9 @@ module.exports = async function (req, res) {
       return res.status(200).json({ ok: true });
     }
     if (b.action === 'cancel') {
-      if (!d.can.cancel) return res.status(400).json({ error: 'This order can no longer be cancelled here. Message us on WhatsApp.' });
+      if (!d.can.cancel) return res.status(400).json({ error: 'This request can no longer be cancelled here. Message us on WhatsApp.' });
       await query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [o.id]);
-      await M.addEvent(o.id, 'client', 'status', 'You cancelled this order.' + (b.reason ? ' Reason: ' + M.clean(b.reason, 300) : ''));
+      await M.addEvent(o.id, 'client', 'status', 'You cancelled this request.' + (b.reason ? ' Reason: ' + M.clean(b.reason, 300) : ''));
       await M.safeSend({ to: M.OWNER(), subject: `Order ${o.ref} cancelled by customer`, html: mail.layout('Order cancelled', `<p>${e(o.name)} cancelled ${e(o.service)}. ${e(b.reason || '')}</p>`) });
       if (o.provider_id) {
         const p = (await query('SELECT email FROM providers WHERE id = $1', [o.provider_id])).rows[0];

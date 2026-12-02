@@ -45,22 +45,22 @@ module.exports = async function (req, res) {
       ? (await query('SELECT * FROM orders WHERE token = $1', [String(b.t)])).rows[0]
       : (await query('SELECT * FROM orders WHERE id = $1', [Number(b.order_id)])).rows[0];
     const who = order && (await access(req, order));
-    if (!who) return res.status(404).json({ error: 'Order not found.' });
-    if (order.status === 'cancelled') return res.status(400).json({ error: 'This order is closed.' });
+    if (!who) return res.status(404).json({ error: 'Request not found.' });
+    if (order.status === 'cancelled') return res.status(400).json({ error: 'This request is closed.' });
     const ext = TYPES[b.mime];
     if (!ext) return res.status(400).json({ error: 'Upload a PDF, image, Word or Excel file.' });
     const data = Buffer.from(String(b.data || ''), 'base64');
     if (!data.length) return res.status(400).json({ error: 'The file is empty.' });
     if (data.length > MAX_BYTES) return res.status(400).json({ error: 'Files must be under 3 MB. Compress the PDF or photo and try again.' });
     const count = (await query('SELECT COUNT(*)::int AS n FROM order_files WHERE order_id = $1', [order.id])).rows[0].n;
-    if (count >= 40) return res.status(400).json({ error: 'This order already has 40 files. Message us to share more.' });
+    if (count >= 40) return res.status(400).json({ error: 'This request already has 40 files. Message us to share more.' });
     let name = M.clean(b.name, 120).replace(/[\\/]/g, '_') || 'document';
     if (!new RegExp('\\.' + ext + '$', 'i').test(name) && !(ext === 'jpg' && /\.jpe?g$/i.test(name))) name += '.' + ext;
     const r = await query('INSERT INTO order_files (order_id, uploaded_by, name, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
       [order.id, who, name, b.mime, data.length, data]);
     const label = who === 'client' ? 'The customer' : who === 'expert' ? 'Your expert' : 'SthapnaCorp';
     await M.addEvent(order.id, who, 'file', `${label} shared a document: ${name}`, who !== 'admin');
-    if (who !== 'client') await M.clientEmail(order, `New document on order ${order.ref}`, 'New document for you', `<p>${label} shared <strong>${M.clean(name, 120).replace(/[<>&"]/g, '')}</strong> on your order.</p>`);
+    if (who !== 'client') await M.clientEmail(order, `New document on request ${order.ref}`, 'New document for you', `<p>${label} shared <strong>${M.clean(name, 120).replace(/[<>&"]/g, '')}</strong> on your request.</p>`);
     if (who !== 'expert' && order.provider_id && order.status !== 'assigned') {
       const p = (await query('SELECT email FROM providers WHERE id = $1', [order.provider_id])).rows[0];
       if (p) await M.safeSend({ to: p.email, subject: `New document on job ${order.ref}`, html: `<p>${label} shared a document on job ${order.ref}. <a href="${M.SITE}/provider">Open my jobs</a></p>` });
