@@ -41,7 +41,7 @@
   try {
     var q = new URLSearchParams(location.search);
     var utm = {};
-    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid'].forEach(function (k) { if (q.get(k)) utm[k] = q.get(k).slice(0, 120); });
+    ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'gclid', 'ref'].forEach(function (k) { if (q.get(k)) utm[k] = q.get(k).slice(0, 120); });
     if (Object.keys(utm).length) sessionStorage.setItem('sc_utm', JSON.stringify(utm));
   } catch (e) { /* storage blocked */ }
   function getUtm() { try { return JSON.parse(sessionStorage.getItem('sc_utm') || '{}'); } catch (e) { return {}; } }

@@ -8,6 +8,7 @@ const C = require('../assets/catalogue.js');
 const e = mail.esc;
 const QUALS = ['Company Secretary (CS)', 'Chartered Accountant (CA)', 'Cost Accountant (CMA)', 'Advocate', 'Trademark agent', 'Other professional'];
 const CAT_IDS = C.CATS.map((c) => c.id);
+const ADVOCATE_CATS = ['legal', 'ip'];
 const CAT_NAME = Object.fromEntries(C.CATS.map((c) => [c.id, c.name]));
 
 module.exports = async function (req, res) {
@@ -21,19 +22,26 @@ module.exports = async function (req, res) {
         city: M.clean(b.city, 80), remote_ok: b.remote_ok !== false && b.remote_ok !== 'false',
         categories: (Array.isArray(b.categories) ? b.categories : []).filter((c) => CAT_IDS.includes(c)),
         about: M.clean(b.about, 1500),
+        utm: b.utm && typeof b.utm === 'object' ? b.utm : {},
       };
       if (!p.name) return res.status(400).json({ error: 'Please enter your name.' });
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(p.email)) return res.status(400).json({ error: 'Please enter a valid email.' });
       if (p.mobile.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Please enter a 10-digit mobile number.' });
       if (!QUALS.includes(p.qualification)) return res.status(400).json({ error: 'Choose your qualification.' });
       if (!p.city) return res.status(400).json({ error: 'Please enter your city.' });
+      // Bar Council rules: advocates take only legal drafting and trademark / IP work through the platform.
+      if (p.qualification === 'Advocate') {
+        p.categories = p.categories.filter((c) => ADVOCATE_CATS.includes(c));
+        if (!p.categories.length) return res.status(400).json({ error: 'As an advocate, choose Legal drafting & advisory and/or Trademarks & IP.' });
+      }
       if (!p.categories.length) return res.status(400).json({ error: 'Choose at least one type of work you take on.' });
+      if (b.agree !== true) return res.status(400).json({ error: 'Please read and accept the SthapnaCorp expert terms.' });
       const exists = (await query('SELECT id FROM providers WHERE email = $1', [p.email])).rows[0];
       if (exists) return res.status(409).json({ error: 'This email has already applied. We will be in touch, or log in from the professional login page if you are approved.' });
       const r = await query(
-        `INSERT INTO providers (name, firm, email, mobile, qualification, membership_no, city, remote_ok, categories, about)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-        [p.name, p.firm || null, p.email, p.mobile, p.qualification, p.membership_no || null, p.city, p.remote_ok, p.categories, p.about || null]
+        `INSERT INTO providers (name, firm, email, mobile, qualification, membership_no, city, remote_ok, categories, about, terms_accepted_at, utm)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,NOW(),$11) RETURNING id`,
+        [p.name, p.firm || null, p.email, p.mobile, p.qualification, p.membership_no || null, p.city, p.remote_ok, p.categories, p.about || null, JSON.stringify(p.utm)]
       );
       await Promise.all([
         M.safeSend({
@@ -72,12 +80,16 @@ module.exports = async function (req, res) {
       if (b.action === 'approve' || b.action === 'suspend') {
         const status = b.action === 'approve' ? 'approved' : 'suspended';
         await query('UPDATE providers SET status = $1 WHERE id = $2', [status, id]);
+        if (status === 'approved' && p.qualification === 'Advocate') {
+          p.categories = p.categories.filter((c) => ADVOCATE_CATS.includes(c));
+          await query('UPDATE providers SET categories = $1 WHERE id = $2', [p.categories, id]);
+        }
         if (status === 'approved' && p.status !== 'approved') {
           await M.safeSend({
             to: p.email, replyTo: M.OWNER(), subject: 'You are approved on SthapnaCorp',
             html: mail.layout('Welcome aboard', `<p>Hi ${e(p.name.split(' ')[0])}, your profile is approved. Orders that match your work and city will now be emailed to you.</p>
               <p>How it works: accept each job within ${M.ACCEPT_HOURS} hours (after that it moves to the next expert), talk to the customer only through the job chat, start once the customer has paid, and mark the job completed. You keep 100% of your professional fee; SthapnaCorp charges the customer its own platform fee separately and never takes a share of your fee. Switch yourself offline on your jobs page when you cannot take new work.</p>
-              <p>Log in with your email; we send you a one-time link, no password needed.</p>
+              <p>Before your first job, please read and accept the <a href="${M.SITE}/expert-terms">SthapnaCorp expert terms</a> on your jobs page.</p><p>Log in with your email; we send you a one-time link, no password needed.</p>
               <p><a href="${M.SITE}/provider" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my orders</a></p>`),
           });
           // Orders that were waiting for someone in these categories go out now.
@@ -93,7 +105,8 @@ module.exports = async function (req, res) {
         return res.status(200).json({ ok: true });
       }
       if (b.action === 'update') {
-        const cats = Array.isArray(b.categories) ? b.categories.filter((c) => CAT_IDS.includes(c)) : p.categories;
+        let cats = Array.isArray(b.categories) ? b.categories.filter((c) => CAT_IDS.includes(c)) : p.categories;
+        if (p.qualification === 'Advocate') cats = cats.filter((c) => ADVOCATE_CATS.includes(c));
         const cap = Number.isFinite(Number(b.capacity)) ? Math.max(0, Math.min(200, Math.round(Number(b.capacity)))) : p.capacity;
         const pct = b.commission_pct !== undefined && b.commission_pct !== '' && Number.isFinite(Number(b.commission_pct)) ? Math.max(0, Math.min(80, Number(b.commission_pct))) : Number(p.commission_pct);
         await query('UPDATE providers SET categories = $1, capacity = $2, admin_notes = $3, remote_ok = $4, commission_pct = $5 WHERE id = $6',

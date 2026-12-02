@@ -17,7 +17,7 @@ async function currentProvider(req) {
 }
 
 function job(o) {
-  const base = { id: o.id, ref: o.ref, service: o.service, details: o.details, city: o.city, company: o.company, status: o.status,
+  const base = { id: o.id, ref: o.ref, service: o.service, details: o.details ? M.maskContact(o.details) : o.details, city: o.city, company: o.company, status: o.status,
     created_at: o.created_at, assigned_at: o.assigned_at, price: o.quote_amount, quote_note: o.quote_note, payment_status: o.payment_status,
     message_count: o.message_count, money: M.payout(o), payout_status: o.payout_status, rating: o.rating };
   if (o.status === 'assigned') {
@@ -86,7 +86,7 @@ module.exports = async function (req, res) {
       const rating = (await M.expertCard(p.id)) || {};
       return res.status(200).json({
         me: { name: p.name, firm: p.firm, email: p.email, qualification: p.qualification, city: p.city, capacity: p.capacity, available: p.available,
-          rating: rating.rating, ratings: rating.ratings },
+          rating: rating.rating, ratings: rating.ratings, terms_accepted: !!p.terms_accepted_at },
         accept_hours: M.ACCEPT_HOURS,
         earnings: {
           paid_out: done.filter((o) => o.payout_status === 'paid').reduce((a, o) => a + M.payout(o).expert_earning, 0),
@@ -103,6 +103,10 @@ module.exports = async function (req, res) {
       M.setCookie(req, res, COOKIE, '', 0);
       return res.status(200).json({ ok: true });
     }
+    if (b.action === 'accept_terms') {
+      await query('UPDATE providers SET terms_accepted_at = COALESCE(terms_accepted_at, NOW()) WHERE id = $1', [p.id]);
+      return res.status(200).json({ ok: true });
+    }
     if (b.action === 'availability') {
       await query('UPDATE providers SET available = $1 WHERE id = $2', [!!b.available, p.id]);
       return res.status(200).json({ ok: true });
@@ -113,6 +117,7 @@ module.exports = async function (req, res) {
 
     if (b.action === 'accept') {
       if (o.status !== 'assigned') return res.status(400).json({ error: 'This job was already handled.' });
+      if (!p.terms_accepted_at) return res.status(400).json({ error: 'Please accept the SthapnaCorp expert terms at the top of this page first.' });
       const next = o.quote_amount != null ? 'quoted' : 'accepted';
       await query('UPDATE orders SET status = $1, accepted_at = NOW() WHERE id = $2', [next, o.id]);
       await M.addEvent(o.id, 'provider', 'status', next === 'quoted'
@@ -137,7 +142,7 @@ module.exports = async function (req, res) {
       if (!['accepted', 'quoted', 'approved'].includes(o.status)) return res.status(400).json({ error: 'You cannot quote on this job now.' });
       const amount = Math.round(Number(b.amount));
       if (!(amount > 0 && amount < 100000000)) return res.status(400).json({ error: 'Enter your total fee in rupees.' });
-      const note = M.clean(b.note, 1500);
+      const note = M.maskContact(M.clean(b.note, 1500));
       await query("UPDATE orders SET quote_amount = $1, quote_note = $2, status = 'quoted' WHERE id = $3", [amount, note || null, o.id]);
       await M.addEvent(o.id, 'provider', 'quote', `Quote: ${M.rupees(M.payout(Object.assign({}, o, { quote_amount: amount })).total)} (expert fee ${M.rupees(amount)} + platform fee)${note ? ' — ' + note : ''}`);
       const qm = M.payout(Object.assign({}, o, { quote_amount: amount }));
@@ -155,7 +160,7 @@ module.exports = async function (req, res) {
     }
     if (b.action === 'update') {
       const status = ['in_progress', 'completed'].includes(b.status) ? b.status : o.status;
-      const message = M.clean(b.message, 1000);
+      const message = M.maskContact(M.clean(b.message, 1000));
       if (status !== o.status && o.payment_status !== 'paid') return res.status(400).json({ error: 'Wait for the customer to pay before starting. You can message them in the chat.' });
       if (status === o.status && !message) return res.status(400).json({ error: 'Nothing to update.' });
       await query(`UPDATE orders SET status = $1, completed_at = CASE WHEN $1 = 'completed' THEN COALESCE(completed_at, NOW()) ELSE completed_at END WHERE id = $2`, [status, o.id]);

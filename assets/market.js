@@ -190,6 +190,7 @@
         (o.can.message ? '<form class="chat-form" id="chat-form"><textarea class="input" id="chat-input" rows="2" maxlength="3000" placeholder="Type a message"></textarea><div class="chat-acts"><label class="btn btn-sm file-btn">📎 Attach<input type="file" id="file-input" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label><button class="btn btn-navy btn-sm" type="submit">Send</button></div><div class="form-msg" role="status"></div></form>' : '') +
         '</div><div><div class="panel"><h3>Documents</h3>' + filesHtml(o.files, q) + '</div>' +
         '<div class="panel" style="margin-top:16px"><h3>Updates</h3><ul class="timeline">' + o.events.slice().reverse().map(function (e) { return '<li><time>' + when(e.at) + '</time>' + esc(e.message) + '</li>'; }).join('') + '</ul></div>' +
+        '<div class="panel" style="margin-top:16px"><h3>Free due-date reminders</h3><p class="small">Get an email before every ROC, GST and income-tax deadline for your business. Free, and you can unsubscribe any time.</p><a class="btn btn-sm" href="/#calendar">Set up reminders</a></div>' +
         '<div class="panel" style="margin-top:16px"><h3>Need help?</h3><p class="small">WhatsApp SthapnaCorp on <a href="' + SUPPORT_WA + '?text=' + encodeURIComponent('Hi, about order ' + o.ref) + '" target="_blank" rel="noopener">' + esc(o.support_phone) + '</a> quoting ' + esc(o.ref) + '.</p>' +
         (o.can.cancel ? '<button class="btn btn-sm" id="cancel-btn">Cancel order</button>' : '') + '</div></div></div>';
       if (draft) $('#chat-input').value = draft;
@@ -289,6 +290,16 @@
     $('#cat-checks').innerHTML = C.CATS.map(function (c) {
       return '<label class="check"><input type="checkbox" name="categories" value="' + c.id + '"> <span>' + esc(c.name) + '<br><span class="muted small">' + esc(c.line) + '</span></span></label>';
     }).join('');
+    var advOnly = ['legal', 'ip'];
+    partnerForm.elements.qualification.addEventListener('change', function () {
+      var adv = this.value === 'Advocate';
+      $('#adv-note').hidden = !adv;
+      $all('input[name=categories]', partnerForm).forEach(function (x) {
+        var off = adv && advOnly.indexOf(x.value) < 0;
+        x.disabled = off; if (off) x.checked = false;
+        x.closest('label').style.opacity = off ? '.45' : '';
+      });
+    });
     partnerForm.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var f = partnerForm.elements, m = $('.form-msg', partnerForm), btn = $('button[type=submit]', partnerForm);
@@ -296,6 +307,7 @@
       api('/api/providers', 'POST', {
         name: f.name.value, firm: f.firm.value, email: f.email.value, mobile: f.mobile.value, qualification: f.qualification.value,
         membership_no: f.membership_no.value, city: f.city.value, remote_ok: f.remote_ok.checked, about: f.about.value, website: f.website.value,
+        agree: f.agree.checked, utm: utm(),
         categories: $all('input[name=categories]:checked', partnerForm).map(function (x) { return x.value; }),
       }).then(function () {
         track('generate_lead', { method: 'partner_signup' });
@@ -366,6 +378,7 @@
         $('#pro-new').innerHTML = news.length ? news.map(card).join('') : '<p class="muted">No new jobs right now. We email you the moment one matches your work.</p>';
         $('#pro-active').innerHTML = active.length ? active.map(card).join('') : '<p class="muted">Nothing in progress.</p>';
         $('#pro-done').innerHTML = done.length ? done.map(card).join('') : '<p class="muted">No completed jobs yet.</p>';
+        $('#pro-terms').hidden = !!j.me.terms_accepted;
         $('#pro-counts').textContent = news.length + ' new · ' + active.length + ' active · ' + done.filter(function (o) { return o.status === 'completed'; }).length + ' completed';
         Object.keys(openChats).forEach(function (id) { if (openChats[id]) loadChat(id); });
       }).catch(function (err) { if (err.status === 401) showLogin(); else alert(err.message); });
@@ -428,6 +441,7 @@
         t.value = '';
       }
     });
+    $('#pro-terms-btn').addEventListener('click', function () { api('/api/provider', 'POST', { action: 'accept_terms' }).then(load).catch(function (e) { alert(e.message); }); });
     $('#pro-logout').addEventListener('click', function () { api('/api/provider', 'POST', { action: 'logout' }).then(showLogin, showLogin); });
     load();
     setInterval(function () { if (!document.hidden && !board.hidden && !document.activeElement.closest('form')) load(); }, 60000);

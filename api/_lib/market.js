@@ -25,6 +25,20 @@ const STATUS_LABEL = {
 function token() { return crypto.randomBytes(24).toString('base64url'); }
 function hash(t) { return crypto.createHash('sha256').update(String(t)).digest('hex'); }
 function clean(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
+// Contact details typed into chats, quotes or requirements are hidden, so customer and expert stay on the platform.
+const CONTACT_RES = [
+  /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,
+  /(?:https?:\/\/)?(?:wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com|t\.me)\/\S*/gi,
+  /(?:\+?91[\s-]?)?(?:\(?0\)?[\s-]?)?[6-9](?:[\s-]?\d){9}\b/g,
+  /\b0\d{2,4}[\s-]\d{6,8}\b/g,
+];
+function maskContact(text) {
+  let out = String(text == null ? '' : text);
+  for (const re of CONTACT_RES) out = out.replace(re, '[contact hidden: please use the SthapnaCorp chat]');
+  return out;
+}
+// Services that need someone on the ground (local licences); everything else is done online.
+const LOCAL_CATEGORIES = new Set(['telangana']);
 function normCity(c) { return clean(c, 80).toLowerCase().replace(/[^a-z]/g, '').replace(/^secunderabad$|^cyberabad$/, 'hyderabad'); }
 function rupees(n) { return '₹' + Number(n).toLocaleString('en-IN'); }
 function firstName(n) { return String(n || '').trim().split(/\s+/)[0]; }
@@ -83,8 +97,12 @@ async function pickProvider(o) {
   );
   const city = normCity(o.city);
   const fits = r.rows.filter((p) => p.open_count < p.capacity && (normCity(p.city) === city || p.remote_ok));
+  // Local work goes to a same-city expert first. Online work prefers an expert from another city, so the
+  // customer and expert are less likely to meet and continue off the platform; same-city is the fallback.
+  const local = LOCAL_CATEGORIES.has(o.category);
+  const same = (p) => (normCity(p.city) === city ? 1 : 0);
   fits.sort((a, b) =>
-    (normCity(b.city) === city) - (normCity(a.city) === city) ||
+    (local ? same(b) - same(a) : same(a) - same(b)) ||
     a.open_count - b.open_count ||
     (Number(b.avg_rating) || 4) - (Number(a.avg_rating) || 4) ||
     (a.last_assigned_at ? new Date(a.last_assigned_at).getTime() : 0) - (b.last_assigned_at ? new Date(b.last_assigned_at).getTime() : 0) ||
@@ -158,6 +176,11 @@ async function clientEmail(o, subject, title, bodyHtml) {
 
 // Message in the order chat, with an email to whoever did not write it.
 async function postMessage(o, sender, body) {
+  if (sender !== 'admin') {
+    const masked = maskContact(body);
+    if (masked !== body) await addEvent(o.id, sender, 'contact_hidden', `Contact details hidden in a ${sender} message`, false);
+    body = masked;
+  }
   const r = await query('INSERT INTO order_messages (order_id, sender, body) VALUES ($1,$2,$3) RETURNING id, at, sender, body', [o.id, sender, body]);
   const e = mail.esc;
   const quote = `<p style="background:#F2EEE6;padding:12px;border-radius:6px;white-space:pre-wrap">${e(body)}</p>`;
@@ -202,5 +225,5 @@ function payout(o) {
 module.exports = {
   ACCEPT_HOURS, OPEN, WORKING, STATUS_LABEL, SITE, OWNER, SUPPORT_PHONE,
   token, hash, clean, rupees, firstName, shortName, payments, cookie, setCookie,
-  addEvent, allocate, assignTo, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
+  addEvent, allocate, assignTo, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, maskContact, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
 };
