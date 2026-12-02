@@ -102,7 +102,7 @@
       $('#svc-fit').hidden = !s;
       if (f.advise) f.advise.checked = false;
       f.details.required = !s;
-      f.details.placeholder = s ? 'Anything the expert should know (optional)' : 'What do you need? e.g. "Bank asked for a CA certificate of net worth"';
+      f.details.placeholder = s ? 'Anything the expert should know (optional)' : 'What do you need? e.g. "Bank asked for a net worth certificate"';
       $('#step-pick').hidden = true; $('#step-details').hidden = false;
       $('#step-details').scrollIntoView({ block: 'start' });
       track('select_item', { item_id: s ? s.slug : 'other' });

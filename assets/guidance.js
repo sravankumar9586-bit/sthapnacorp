@@ -78,8 +78,8 @@
 
     // ── Corporate changes ──
     'director-appointment-or-resignation': { b: 'Companies adding or removing a director: consent and declarations, board or shareholder resolution, and DIR-12 within 30 days.',
-      a: [['managing-director-cs-and-cfo-appointments', 'the person is a managing or whole-time director, CEO, CS or CFO']] },
-    'managing-director-cs-and-cfo-appointments': { b: 'Companies appointing a managing or whole-time director, CEO, CS or CFO. Listed and larger public companies must have them, and companies with paid-up capital of ₹10 crore or more need a whole-time CS.',
+      a: [['managing-director-cs-and-cfo-appointments', 'the person is a managing or whole-time director, CEO, CFO or company secretary']] },
+    'managing-director-cs-and-cfo-appointments': { b: 'Companies appointing a managing or whole-time director, CEO, CFO or company secretary. Listed and larger public companies must have them, and companies with paid-up capital of ₹10 crore or more need a whole-time company secretary.',
       a: [['director-appointment-or-resignation', 'you are adding an ordinary (non-executive) director']] },
     'registered-office-change': { b: 'Companies moving their registered office: within the same city (board resolution and INC-22), to another city in the same state, or to another state (needs Regional Director approval).',
       a: [['llp-changes', 'it is an LLP changing its address']] },
@@ -255,7 +255,7 @@
       a: [['statutory-registers', 'you only need your registers brought up to date']] },
     'sebi-compliance-for-listed-companies': { b: 'Listed companies: LODR filings, insider-trading and takeover disclosures, and stock exchange compliance.',
       a: [] },
-    'legal-opinions': { b: 'Businesses that need a written opinion from an advocate on a law, contract or transaction.',
+    'legal-opinions': { b: 'Businesses that need a written legal opinion on a law, contract or transaction.',
       a: [['commercial-contracts', 'you need a contract drafted rather than advice']] },
   };
   return { GUIDES: GUIDES, S: S, get: function (slug) { return S[slug] || null; } };
