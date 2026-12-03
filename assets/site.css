@@ -266,7 +266,7 @@ textarea.input{min-height:96px;resize:vertical}
 .mobile-bar{display:none}
 @media (max-width:700px){
   .float-wa{display:none}
-  .mobile-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--white);border-top:1px solid var(--line);z-index:60}
+  .mobile-bar{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;position:fixed;left:0;right:0;bottom:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--white);border-top:1px solid var(--line);z-index:60}
   .mobile-bar .btn{width:100%}
   body{padding-bottom:70px}
 }
@@ -333,6 +333,19 @@ textarea.input{min-height:96px;resize:vertical}
 .quick-form .input:focus{border-color:var(--gold)}
 .quick-form .form-msg a{color:inherit;font-weight:600}
 @media (max-width:620px){.quick-row{grid-template-columns:minmax(0,1fr)}}
+.quick-note{font-size:14px;color:rgba(255,255,255,.62);margin-top:8px}
+.quick-note a{color:var(--gold2);font-weight:600;white-space:nowrap}
+.hero-pro{margin-top:18px;font-size:15px}
+.hero-pro a{color:rgba(255,255,255,.7)}
+.hero-pro a:hover{color:#fff}
+@media (max-width:620px){
+  .hero-main{display:flex;flex-direction:column}
+  .hero-main .quick-form{order:1;margin-top:4px}
+  .hero-main .hero-ctas{order:2;margin-top:20px}
+  .hero-main .hero-pro{order:3}
+  .hero .lede{margin-bottom:14px}
+  .mobile-bar .btn{padding-inline:8px;font-size:16px}
+}
 
 /* health check */
 .hc-form{display:grid;gap:4px}
