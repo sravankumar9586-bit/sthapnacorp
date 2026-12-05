@@ -153,7 +153,7 @@ async function followUpDigest() {
   if (experts.length) parts.push(`${experts.length} expert${experts.length === 1 ? '' : 's'} awaiting approval`);
 
   await mail.send({
-    to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
+    to: mail.alertTo(),
     subject: `Waiting on you: ${parts.join(', ')}`,
     html: mail.layout('Follow up today', `
       ${leads.length ? `<h2 style="font-size:17px;margin:0 0 8px">Clients waiting for a call back</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">Call them, then mark each one contacted in the admin panel so it drops off this list.</p><ul style="padding-left:18px">${leadRows}</ul>` : ''}

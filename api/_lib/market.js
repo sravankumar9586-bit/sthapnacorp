@@ -154,7 +154,7 @@ async function allocate(orderId, actor, opts) {
     if (opts.notify !== false) {
       const top = await suggestExperts(o, 3);
       await safeSend({
-        to: OWNER(),
+        to: mail.alertTo(),
         subject: `Request ${o.ref} needs an expert: ${o.service}`,
         html: mail.layout('Choose an expert', `
           <p><strong>${mail.esc(o.service)}</strong>${o.city ? ' · ' + mail.esc(o.city) : ''} is waiting for you to choose an expert.</p>

@@ -53,7 +53,7 @@ module.exports = async function (req, res) {
         const source = Object.entries(lead.utm).map(([k, v]) => `${e(k)}=${e(v)}`).join(', ');
         const jobs = [
           mail.send({
-            to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
+            to: mail.alertTo(),
             replyTo: lead.email || undefined,
             subject: `New enquiry${id ? ' #' + id : ''}: ${lead.service || 'General'} — ${lead.name}`,
             html: mail.layout('New website enquiry', `

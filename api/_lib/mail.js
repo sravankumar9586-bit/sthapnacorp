@@ -50,4 +50,13 @@ function verify() {
   return getTransport().verify();
 }
 
-module.exports = { configured, send, verify, esc, layout };
+// Owner alerts (new enquiries, requests waiting for an expert, the daily follow-up list) go to the
+// owner inbox and, if ALERT_EMAIL is set, to that address too. Client-facing reply-to stays the owner inbox.
+function alertTo() {
+  const owner = process.env.NOTIFY_EMAIL || process.env.SMTP_USER;
+  const extra = String(process.env.ALERT_EMAIL || '').split(',').map((x) => x.trim()).filter(Boolean);
+  const all = [owner, ...extra].filter(Boolean);
+  return [...new Set(all.map((x) => x.toLowerCase()))].join(', ');
+}
+
+module.exports = { configured, send, verify, esc, layout, alertTo };
