@@ -1,7 +1,8 @@
 // The customer's side of the app: sign in with an emailed code, see orders, chat with the expert,
 // accept the quote and pay SthapnaCorp, rate the expert.
 const crypto = require('crypto');
-const { query } = require('./_lib/db');
+const { query, hasV2 } = require('./_lib/db');
+const P = require('./_lib/progress');
 const mail = require('./_lib/mail');
 const M = require('./_lib/market');
 const CU = require('./_lib/customer');
@@ -9,22 +10,32 @@ const CU = require('./_lib/customer');
 const e = mail.esc;
 const RANK = { new: 0, unassigned: 0, assigned: 0, accepted: 1, quoted: 2, approved: 2, paid: 3, in_progress: 4, completed: 5 };
 
-function summary(o) {
+const FILE_COLS = (v2) => 'id, at, uploaded_by, name, size' + (v2 ? ', doc_key, is_final' : ', NULL AS doc_key, FALSE AS is_final');
+
+function summary(o, files) {
+  const list = P.checklist(o, files || []);
+  const nx = P.next(o, list);
+  const docsDue = ['paid', 'in_progress'].includes(o.status) && list.missing > 0;
   return { id: o.id, ref: o.ref, token: o.token, service: o.service, created_at: o.created_at, status: o.status,
     status_label: M.STATUS_LABEL[o.status] || o.status, step: RANK[o.status], price: o.quote_amount == null ? null : M.payout(o).total, payment_status: o.payment_status,
-    needs_action: (o.status === 'quoted') || (o.status === 'completed' && o.rating == null) };
+    needs_action: (o.status === 'quoted') || (o.status === 'completed' && o.rating == null) || docsDue,
+    next: nx && nx.who === 'you' ? nx.title : null, milestone_label: P.milestoneLabel(o), eta: P.isoDate(o.eta) };
 }
 
 async function detail(o) {
+  const v2 = await hasV2();
   const [ev, msgs, files, expert] = await Promise.all([
     query('SELECT at, message FROM order_events WHERE order_id = $1 AND public = TRUE ORDER BY at, id', [o.id]),
     query('SELECT id, at, sender, body FROM order_messages WHERE order_id = $1 ORDER BY at, id', [o.id]),
-    query('SELECT id, at, uploaded_by, name, size FROM order_files WHERE order_id = $1 ORDER BY at', [o.id]),
+    query(`SELECT ${FILE_COLS(v2)} FROM order_files WHERE order_id = $1 ORDER BY at`, [o.id]),
     M.WORKING.concat('completed').includes(o.status) ? M.expertCard(o.provider_id) : null,
   ]);
   const pay = M.payments();
   const unpaid = o.payment_status !== 'paid';
-  return Object.assign(summary(o), {
+  const list = P.checklist(o, files.rows);
+  return Object.assign(summary(o, files.rows), {
+    checklist: o.status === 'cancelled' ? null : list, steps: P.steps(o), milestone: o.milestone || null,
+    next_step: P.next(o, list), paid_at: o.paid_at,
     details: o.details, city: o.city, company: o.company, quote_note: o.quote_note, rating: o.rating, review: o.review,
     charges: o.quote_amount == null ? null : (({ price, platform_fee, total }) => ({ expert_fee: price, platform_fee, total }))(M.payout(o)),
     expert, events: ev.rows, messages: msgs.rows, files: files.rows, support_phone: M.SUPPORT_PHONE,
@@ -36,6 +47,8 @@ async function detail(o) {
       cancel: unpaid && !['completed', 'cancelled'].includes(o.status),
       message: o.status !== 'cancelled',
       upload: o.status !== 'cancelled',
+      upload_doc: v2 && o.status !== 'cancelled' && o.status !== 'completed',
+      receipt: o.payment_status === 'paid',
     },
   });
 }
@@ -46,6 +59,45 @@ async function findOrder(req, cust) {
   if (src.t) return (await query('SELECT * FROM orders WHERE token = $1', [String(src.t)])).rows[0] || null;
   if (src.id && cust) return (await query('SELECT * FROM orders WHERE id = $1 AND customer_id = $2', [Number(src.id), cust.id])).rows[0] || null;
   return null;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+function cleanProfile(p) {
+  const date = (v) => (DATE_RE.test(String(v || '')) && !isNaN(Date.parse(v)) ? String(v) : '');
+  return {
+    company: M.clean(p.company, 120),
+    entity: ['pvt', 'opc', 'llp'].includes(p.entity) ? p.entity : 'pvt',
+    incDate: date(p.incDate),
+    agmDate: date(p.agmDate),
+    cin: M.clean(p.cin, 21).toUpperCase().replace(/[^A-Z0-9-]/g, ''),
+    gst: !!p.gst, tds: !!p.tds, msme: !!p.msme, taxAudit: !!p.taxAudit,
+  };
+}
+
+// A plain payment receipt the client can print or save as PDF. Not a tax invoice.
+function receiptHtml(o) {
+  const m = M.payout(o);
+  const paid = o.paid_at ? new Date(o.paid_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : '';
+  const row = (k, v) => `<tr><td>${k}</td><td class="r">${v}</td></tr>`;
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Payment receipt ${e(o.ref || '')} · SthapnaCorp</title>
+<style>body{font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1d1d1f;background:#f6f4ef;margin:0;padding:24px}
+.sheet{max-width:640px;margin:0 auto;background:#fff;border:1px solid #e3ddd1;border-radius:10px;padding:32px}
+.top{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-bottom:2px solid #0D1B3E;padding-bottom:16px;margin-bottom:20px}
+.brand{font-weight:800;font-size:22px;color:#0D1B3E}.brand span{color:#B8892B}h1{font-size:18px;margin:0;color:#0D1B3E}
+.muted{color:#6b665e;font-size:13px}table{width:100%;border-collapse:collapse;margin:16px 0}td,th{padding:8px 0;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+.r{text-align:right;white-space:nowrap}tr.total td{font-weight:700;border-top:2px solid #0D1B3E;border-bottom:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{display:inline-block;background:#0D1B3E;color:#fff;border:0;border-radius:6px;padding:10px 18px;font:inherit;cursor:pointer}
+@media print{body{background:#fff;padding:0}.sheet{border:0}.noprint{display:none}}</style></head><body>
+<div class="sheet"><div class="top"><div><div class="brand">Sthapna<span>Corp</span></div><div class="muted">www.sthapnacorp.com</div></div>
+<div style="text-align:right"><h1>Payment receipt</h1><div class="muted">Request ${e(o.ref || '')}${paid ? '<br>Paid on ' + paid : ''}</div></div></div>
+<div class="grid"><div><div class="muted">Received from</div><strong>${e(o.name)}</strong>${o.company ? '<br>' + e(o.company) : ''}</div>
+<div><div class="muted">For</div><strong>${e(o.service)}</strong></div></div>
+<table>${row("Expert's professional fee", M.rupees(m.price))}${row('SthapnaCorp platform fee', M.rupees(m.platform_fee))}
+<tr class="total"><td>Total received</td><td class="r">${M.rupees(m.total)}</td></tr></table>
+${o.payment_ref ? `<p class="muted">Payment reference: ${e(o.payment_ref)}</p>` : ''}
+<p class="muted">This receipt confirms the payment received for the request above. It is not a tax invoice. Government fees charged at actuals, if any, are not included.</p>
+<p class="noprint"><button class="btn" onclick="window.print()">Print or save as PDF</button></p></div></body></html>`;
 }
 
 async function razorpay(path, body) {
@@ -101,14 +153,36 @@ module.exports = async function (req, res) {
       if (req.query.t || req.query.id) {
         const o = await findOrder(req, cust);
         if (!o) return res.status(404).json({ error: 'We could not find this request. Sign in, or use the link in your request email.' });
+        if (req.query.receipt) {
+          if (o.payment_status !== 'paid') return res.status(404).json({ error: 'A receipt is available once the request is paid.' });
+          res.setHeader('Content-Type', 'text/html; charset=utf-8');
+          res.setHeader('X-Robots-Tag', 'noindex');
+          return res.status(200).send(receiptHtml(o));
+        }
         return res.status(200).json(Object.assign(await detail(o), { signed_in: !!cust && cust.id === o.customer_id }));
       }
       if (!cust) return res.status(401).json({ error: 'Please sign in.' });
+      const v2 = await hasV2();
       const r = await query('SELECT * FROM orders WHERE customer_id = $1 ORDER BY created_at DESC LIMIT 200', [cust.id]);
-      return res.status(200).json({ me: { name: cust.name, email: cust.email, mobile: cust.mobile }, orders: r.rows.map(summary) });
+      const byOrder = {};
+      if (v2 && r.rows.length) {
+        const f = await query("SELECT order_id, doc_key, uploaded_by FROM order_files WHERE order_id = ANY($1) AND doc_key IS NOT NULL", [r.rows.map((o) => o.id)]);
+        f.rows.forEach((x) => { (byOrder[x.order_id] = byOrder[x.order_id] || []).push(x); });
+      }
+      return res.status(200).json({
+        me: { name: cust.name, email: cust.email, mobile: cust.mobile }, profile: v2 ? (cust.profile || null) : null, profile_ready: v2,
+        orders: r.rows.map((o) => summary(o, byOrder[o.id])),
+      });
     }
 
     if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+    if (b.action === 'profile') {
+      if (!cust) return res.status(401).json({ error: 'Please sign in.' });
+      if (!(await hasV2())) return res.status(503).json({ error: 'Saving your company details is not available yet.' });
+      const prof = cleanProfile(b.profile || {});
+      await query('UPDATE customers SET profile = $1 WHERE id = $2', [prof, cust.id]);
+      return res.status(200).json({ ok: true, profile: prof });
+    }
     const o = await findOrder(req, cust);
     if (!o) return res.status(404).json({ error: 'Request not found.' });
     const d = await detail(o);

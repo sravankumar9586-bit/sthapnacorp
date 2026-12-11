@@ -666,3 +666,49 @@ textarea.input{min-height:104px;resize:vertical}
 .expert-band h2{font-size:22px;margin:8px 0 6px}
 .expert-band p{color:var(--ink2);max-width:62ch;font-size:15px}
 .expert-band .hero-ctas{margin-top:0}
+
+/* ── client area: next step, document checklist, final documents, my company ── */
+.next-card{border:1px solid var(--line);border-left:4px solid var(--navy3);background:var(--navylt);border-radius:12px;padding:14px 16px;margin:0 0 18px}
+.next-card .who{font:600 12px var(--f-body);text-transform:uppercase;letter-spacing:.06em;color:var(--navy3);margin-bottom:2px}
+.next-card strong{display:block;font:700 17px/1.3 var(--f-display);color:var(--navy)}
+.next-card p{margin:4px 0 0;color:var(--ink2);font-size:14.5px}
+.next-card .eta{display:inline-block;margin-top:4px;font-weight:600;color:var(--navy)}
+.next-card .btn{margin-top:10px}
+.next-card.who-you{border-left-color:var(--gold);background:var(--goldlt)}.next-card.who-you .who{color:var(--amber)}
+.next-card.who-done{border-left-color:var(--green);background:var(--greenlt)}.next-card.who-done .who{color:var(--green)}
+.cl-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cl-count{font:600 14px var(--f-body);color:var(--ink2)}
+.cl-bar{height:6px;background:var(--paper2);border-radius:99px;margin:8px 0 12px;overflow:hidden}.cl-bar span{display:block;height:100%;background:var(--green);border-radius:99px}
+.checklist{list-style:none;margin:0;padding:0}
+.checklist li{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.checklist li:first-child{border-top:0}
+.checklist .tick{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--line2);margin-top:1px;position:relative}
+.checklist .cl-ok .tick{background:var(--green);border-color:var(--green)}
+.checklist .cl-ok .tick::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.checklist .cl-sent .tick{border-color:var(--navy3);background:var(--navylt)}
+.checklist .cl-na .tick{border-style:dashed}.checklist .cl-na .cl-t>div:first-child{color:var(--ink3);text-decoration:line-through}
+.checklist .cl-t{flex:1;min-width:0;font-size:15px;line-height:1.4}
+.checklist .file-btn{flex:0 0 auto}
+.chip{display:inline-block;font:600 12px var(--f-body);padding:2px 8px;border-radius:99px;margin-top:5px;background:var(--paper2);color:var(--ink2)}
+.chip.ok{background:var(--greenlt);color:var(--green)}.chip.sent{background:var(--navylt);color:var(--navy3)}.chip.need{background:var(--goldlt);color:var(--amber)}
+.checklist.pro li{align-items:center;padding:8px 0}.sel-sm{width:auto;min-width:120px;padding:6px 8px;font-size:14px}
+.job-docs{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.job-docs summary{cursor:pointer;font-weight:600;color:var(--navy)}
+.final-check{margin-top:8px;font-size:13.5px}
+.err-text{color:var(--red)}
+.final-panel{border-color:#BFE3CB;background:linear-gradient(0deg,var(--white),var(--greenlt))}
+.final-panel .file-list a{font-weight:600}
+.receipt-btn{margin-top:10px}
+.tile-next{margin-top:6px;font-size:13.5px;font-weight:600;color:var(--amber)}.tile-next.soft{color:var(--ink2);font-weight:500}
+.company-panel{margin-top:20px}.company-panel h3{margin:0}.company-panel h4{margin:18px 0 6px;font-size:15px}
+.company-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.company-form{margin-top:12px}.company-form .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.company-form .opt-row{display:flex;gap:16px;flex-wrap:wrap}.opt-inline{display:flex;gap:6px;align-items:center;font-size:15px;cursor:pointer}
+.company-form .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px;margin:6px 0 14px}
+@media (max-width:620px){.company-form .two,.company-form .checks{grid-template-columns:1fr}}
+.due-list{list-style:none;margin:0;padding:0}
+.due-list li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.due-list .dd{flex:0 0 48px;text-align:center;background:var(--navylt);border-radius:10px;padding:4px 0;line-height:1.1}
+.due-list .dd .d{display:block;font:700 18px var(--f-display);color:var(--navy)}.due-list .dd .m{font-size:12px;color:var(--ink3)}
+.due-list .dt{flex:1;min-width:0;font-size:14.5px;line-height:1.35}
+.due-list .btn{flex:0 0 auto}
+@media (max-width:520px){.due-list li{flex-wrap:wrap}.due-list .btn{margin-left:60px}}

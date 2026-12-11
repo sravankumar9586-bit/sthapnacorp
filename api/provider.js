@@ -1,6 +1,7 @@
 // The expert's side: email-link login, jobs, accept / decline, quote, chat, progress, earnings, online switch.
 // Experts never see the customer's phone or email: all contact goes through the order chat.
-const { query } = require('./_lib/db');
+const { query, hasV2 } = require('./_lib/db');
+const P = require('./_lib/progress');
 const mail = require('./_lib/mail');
 const M = require('./_lib/market');
 
@@ -16,7 +17,17 @@ async function currentProvider(req) {
   return r.rows[0] || null;
 }
 
-function job(o) {
+// A date the expert gives: today or later, within two years.
+function cleanEta(v) {
+  const s = String(v || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s))) return null;
+  const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const max = new Date(Date.now() + 730 * 86400000).toISOString().slice(0, 10);
+  return s >= today && s <= max ? s : null;
+}
+function niceDate(s) { return new Date(s + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
+
+function job(o, files) {
   const base = { id: o.id, ref: o.ref, service: o.service, details: o.details ? M.maskContact(o.details) : o.details, city: o.city, company: o.company, status: o.status,
     created_at: o.created_at, assigned_at: o.assigned_at, price: o.quote_amount, quote_note: o.quote_note, payment_status: o.payment_status,
     message_count: o.message_count, money: M.payout(o), payout_status: o.payout_status, rating: o.rating };
@@ -24,7 +35,8 @@ function job(o) {
     base.accept_by = new Date(new Date(o.assigned_at).getTime() + M.ACCEPT_HOURS * 3600000).toISOString();
     return base;
   }
-  return Object.assign(base, { customer: M.firstName(o.name), accepted_at: o.accepted_at, completed_at: o.completed_at });
+  return Object.assign(base, { customer: M.firstName(o.name), accepted_at: o.accepted_at, completed_at: o.completed_at,
+    checklist: P.checklist(o, files || []), steps: P.steps(o), milestone: o.milestone || null, eta: P.isoDate(o.eta) });
 }
 
 module.exports = async function (req, res) {
@@ -70,9 +82,10 @@ module.exports = async function (req, res) {
       if (req.query.order) {
         const o = (await query('SELECT * FROM orders WHERE id = $1 AND provider_id = $2', [Number(req.query.order), p.id])).rows[0];
         if (!o || o.status === 'assigned') return res.status(404).json({ error: 'Not found' });
+        const v2 = await hasV2();
         const [msgs, files] = await Promise.all([
           query('SELECT id, at, sender, body FROM order_messages WHERE order_id = $1 ORDER BY at, id', [o.id]),
-          query('SELECT id, at, uploaded_by, name, size FROM order_files WHERE order_id = $1 ORDER BY at', [o.id]),
+          query(`SELECT id, at, uploaded_by, name, size${v2 ? ', doc_key, is_final' : ', NULL AS doc_key, FALSE AS is_final'} FROM order_files WHERE order_id = $1 ORDER BY at`, [o.id]),
         ]);
         return res.status(200).json({ messages: msgs.rows, files: files.rows });
       }
@@ -81,13 +94,19 @@ module.exports = async function (req, res) {
         `SELECT o.*, (SELECT COUNT(*)::int FROM order_messages m WHERE m.order_id = o.id) AS message_count FROM orders o
          WHERE o.provider_id = $1 AND o.status <> 'new' AND o.status <> 'unassigned'
          ORDER BY (o.status = 'assigned') DESC, (o.status IN ('completed','cancelled')), o.created_at DESC LIMIT 300`, [p.id]);
-      const jobs = r.rows.map(job);
+      const byOrder = {};
+      if (r.rows.length && (await hasV2())) {
+        const f = await query('SELECT order_id, doc_key, uploaded_by FROM order_files WHERE order_id = ANY($1) AND doc_key IS NOT NULL', [r.rows.map((o) => o.id)]);
+        f.rows.forEach((x) => { (byOrder[x.order_id] = byOrder[x.order_id] || []).push(x); });
+      }
+      const jobs = r.rows.map((o) => job(o, byOrder[o.id]));
+      const v2ready = await hasV2();
       const done = r.rows.filter((o) => o.status === 'completed' && o.payment_status === 'paid');
       const rating = (await M.expertCard(p.id)) || {};
       return res.status(200).json({
         me: { name: p.name, firm: p.firm, email: p.email, qualification: p.qualification, city: p.city, capacity: p.capacity, available: p.available,
           rating: rating.rating, ratings: rating.ratings, terms_accepted: !!p.terms_accepted_at },
-        accept_hours: M.ACCEPT_HOURS,
+        accept_hours: M.ACCEPT_HOURS, tracking: v2ready,
         earnings: {
           paid_out: done.filter((o) => o.payout_status === 'paid').reduce((a, o) => a + M.payout(o).expert_earning, 0),
           due: done.filter((o) => o.payout_status !== 'paid').reduce((a, o) => a + M.payout(o).expert_earning, 0),
@@ -144,6 +163,8 @@ module.exports = async function (req, res) {
       if (!(amount > 0 && amount < 100000000)) return res.status(400).json({ error: 'Enter your total fee in rupees.' });
       const note = M.maskContact(M.clean(b.note, 1500));
       await query("UPDATE orders SET quote_amount = $1, quote_note = $2, status = 'quoted' WHERE id = $3", [amount, note || null, o.id]);
+      const qEta = cleanEta(b.eta);
+      if (qEta && (await hasV2())) await query('UPDATE orders SET eta = $1 WHERE id = $2', [qEta, o.id]);
       await M.addEvent(o.id, 'provider', 'quote', `Quote: ${M.rupees(M.payout(Object.assign({}, o, { quote_amount: amount })).total)} (expert fee ${M.rupees(amount)} + platform fee)${note ? ' — ' + note : ''}`);
       const qm = M.payout(Object.assign({}, o, { quote_amount: amount }));
       await M.clientEmail(o, `Quote for request ${o.ref}: ${M.rupees(qm.total)}`, 'Your quote is ready', `
@@ -158,17 +179,32 @@ module.exports = async function (req, res) {
       await M.postMessage(o, 'expert', body);
       return res.status(200).json({ ok: true });
     }
+    if (b.action === 'doc') {
+      if (!(await hasV2())) return res.status(503).json({ error: 'The document checklist is not available yet.' });
+      const next = P.cleanDocsStatus(o, String(b.key || ''), String(b.state || ''));
+      if (!next) return res.status(400).json({ error: 'Unknown document.' });
+      await query('UPDATE orders SET docs_status = $1 WHERE id = $2', [next, o.id]);
+      return res.status(200).json({ ok: true });
+    }
     if (b.action === 'update') {
       const status = ['in_progress', 'completed'].includes(b.status) ? b.status : o.status;
       const message = M.maskContact(M.clean(b.message, 1000));
+      const v2 = await hasV2();
+      const step = v2 && b.milestone ? P.steps(o).find((x) => x.k === String(b.milestone)) : null;
+      const newMilestone = step && step.k !== o.milestone ? step : null;
+      const eta = v2 ? cleanEta(b.eta) : null;
+      const newEta = eta && eta !== P.isoDate(o.eta) ? eta : null;
       if (status !== o.status && o.payment_status !== 'paid') return res.status(400).json({ error: 'Wait for the customer to pay before starting. You can message them in the chat.' });
-      if (status === o.status && !message) return res.status(400).json({ error: 'Nothing to update.' });
+      if (status === o.status && !message && !newMilestone && !newEta) return res.status(400).json({ error: 'Nothing to update.' });
       await query(`UPDATE orders SET status = $1, completed_at = CASE WHEN $1 = 'completed' THEN COALESCE(completed_at, NOW()) ELSE completed_at END WHERE id = $2`, [status, o.id]);
+      if (newMilestone || newEta) await query('UPDATE orders SET milestone = COALESCE($1, milestone), eta = COALESCE($2::date, eta) WHERE id = $3', [newMilestone ? newMilestone.k : null, newEta, o.id]);
       const label = status !== o.status ? M.STATUS_LABEL[status] : '';
-      await M.addEvent(o.id, 'provider', 'update', [label, message].filter(Boolean).join(': '));
-      await M.clientEmail(o, `Request ${o.ref}: ${label || 'update from your expert'}`, label || 'Update on your request', `
+      const lines = [label, newMilestone ? 'Step done: ' + newMilestone.label : '', newEta ? 'Expected completion: ' + niceDate(newEta) : '', message].filter(Boolean);
+      await M.addEvent(o.id, 'provider', 'update', lines.join(' · '));
+      const head = label || (newMilestone ? newMilestone.label : '') || 'Update from your expert';
+      await M.clientEmail(o, `Request ${o.ref}: ${head}`, label || 'Update on your request', `
         <p>Hi ${e(M.firstName(o.name))}, there is an update on your <strong>${e(o.service)}</strong>:</p>
-        <p style="background:#E8EDF5;padding:12px;border-radius:6px">${label ? '<strong>' + e(label) + '</strong><br>' : ''}${e(message)}</p>
+        <p style="background:#E8EDF5;padding:12px;border-radius:6px">${lines.map((x, i) => (i === 0 ? '<strong>' + e(x) + '</strong>' : e(x))).join('<br>')}</p>
         ${status === 'completed' ? '<p>Thank you for using SthapnaCorp. Please rate your expert on your request page; it takes ten seconds.</p><p>Happy with the service? A short Google review helps other businesses find us: <a href="https://g.page/r/CeqE5ELs1IReEBM/review">Review SthapnaCorp on Google</a></p>' : ''}`);
       if (status === 'completed' && o.status !== 'completed') {
         const m = M.payout(o);

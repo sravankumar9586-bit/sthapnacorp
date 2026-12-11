@@ -187,8 +187,22 @@ CREATE TABLE IF NOT EXISTS reminder_log (
 );
 `;
 
+// Client-area additions (document checklist, milestones, final documents, company profile).
+// Preview deployments share the production database, so these run only on the production
+// deployment; until then the code reads the columns as absent (see hasV2) and still works.
+const SCHEMA_V2 = `
+ALTER TABLE order_files ADD COLUMN IF NOT EXISTS doc_key TEXT;
+ALTER TABLE order_files ADD COLUMN IF NOT EXISTS is_final BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS milestone TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS eta DATE;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS docs_status JSONB;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile JSONB;
+`;
+const MIGRATE_V2 = process.env.VERCEL_ENV === 'production';
+
 let pool;
 let ready;
+let v2;
 
 function getPool() {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is not set');
@@ -213,8 +227,24 @@ function getPool() {
 }
 
 function ensureSchema() {
-  if (!ready) ready = getPool().query(SCHEMA).catch((e) => { ready = null; throw e; });
+  if (!ready) {
+    ready = getPool().query(SCHEMA)
+      .then(() => (MIGRATE_V2 ? getPool().query(SCHEMA_V2) : null))
+      .catch((e) => { ready = null; throw e; });
+  }
   return ready;
+}
+
+// True once the client-area columns exist in this database.
+function hasV2() {
+  if (!v2) {
+    v2 = query(`SELECT COUNT(*)::int AS n FROM information_schema.columns WHERE table_schema = current_schema() AND
+      ((table_name = 'order_files' AND column_name IN ('doc_key','is_final')) OR (table_name = 'orders' AND column_name IN ('milestone','eta','docs_status'))
+       OR (table_name = 'customers' AND column_name = 'profile'))`)
+      .then((r) => { const ok = r.rows[0].n === 6; if (!ok) v2 = null; return ok; })
+      .catch((e) => { v2 = null; throw e; });
+  }
+  return v2;
 }
 
 async function query(text, params) {
@@ -222,4 +252,4 @@ async function query(text, params) {
   return getPool().query(text, params);
 }
 
-module.exports = { query };
+module.exports = { query, hasV2 };

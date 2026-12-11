@@ -893,6 +893,7 @@ async function openChat(id){
     '<h4 style="margin-bottom:8px">Chat</h4>' + (j.messages.length ? j.messages.map(m=>`<div style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:${m.sender==='admin'?'#FFF7E6':m.sender==='client'?'#E8EDF5':'#F2EEE6'}"><div style="font-size:11px;color:var(--ink3)">${who[m.sender]} · ${formatDate(m.at)}</div><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('') : '<p style="color:var(--ink3)">No messages.</p>') +
     `<textarea id="admin-msg" class="notes-area" placeholder="Message customer and expert as SthapnaCorp" style="width:100%;min-height:60px"></textarea><button class="btn btn-navy btn-sm" style="margin-top:6px" onclick="adminMsg(${Number(id)})">Send as SthapnaCorp</button>` +
     '<h4 style="margin:16px 0 8px">Documents</h4>' + (j.files.length ? j.files.map(f=>`<div><a href="#" onclick="adminFile(${Number(f.id)}, '${esc(f.name).replace(/'/g,'')}');return false">${esc(f.name)}</a> <span style="font-size:12px;color:var(--ink3)">${Math.round(f.size/1024)} KB · ${esc(f.uploaded_by)} · ${formatDate(f.at)}</span></div>`).join('') : '<p style="color:var(--ink3)">No documents.</p>') +
+    `<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="file" id="admin-file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" style="font-size:13px"><label style="font-size:13px"><input type="checkbox" id="admin-final"> Final document for the customer</label><button class="btn btn-ghost btn-sm" onclick="adminUpload(${Number(id)})">Upload as SthapnaCorp</button></div>` +
     '<h4 style="margin:16px 0 8px">History</h4>' + j.events.map(e=>`<div style="font-size:13px"><span class="mono" style="font-size:11px;color:var(--ink3)">${formatDate(e.at)}</span> ${e.public?'':'🔒 '}${esc(e.message||e.kind)}</div>`).join('');
   document.getElementById('modal-overlay').classList.add('open');
   document.querySelector('.modal-footer').style.display='none';
@@ -901,6 +902,13 @@ async function adminMsg(id){
   const body = document.getElementById('admin-msg').value.trim();
   if(!body) return;
   try { await adminApi('/api/orders','POST',{action:'message', order_id:id, body}); await openChat(id); loadOrders(); } catch(e){ alert(e.message); }
+}
+async function adminUpload(id){
+  const f = document.getElementById('admin-file').files[0];
+  if(!f) return;
+  if(f.size > 3*1024*1024){ alert('Files must be under 3 MB.'); return; }
+  const data = await new Promise((ok,bad)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=bad; fr.readAsDataURL(f); });
+  try { await adminApi('/api/files','POST',{order_id:id, name:f.name, mime:f.type||'application/octet-stream', data, is_final: document.getElementById('admin-final').checked}); await openChat(id); } catch(e){ alert(e.message); }
 }
 async function adminFile(id, name){
   const r = await fetch('/api/files?id='+id, {headers:{'x-admin-password':ADMIN_PASS}});
