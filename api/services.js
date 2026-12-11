@@ -1,3 +1,5 @@
+// Sthapna Setu is served from this file (?setu=1) because the Hobby plan allows 12 functions per deployment.
+const setu = require('./_lib/setu-api');
 // SthapnaCorp's menu: optional fixed price, turnaround and note per service, set from the admin panel.
 // Services with no price show "Quote in 1 working day" and the expert quotes on the order.
 const { query } = require('./_lib/db');
@@ -6,6 +8,7 @@ const M = require('./_lib/market');
 const C = require('../assets/catalogue.js');
 
 module.exports = async function (req, res) {
+  if (req.query && req.query.setu) return setu(req, res);
   try {
     if (req.method === 'GET') {
       const r = await query('SELECT slug, price, turnaround, note, active FROM service_settings');

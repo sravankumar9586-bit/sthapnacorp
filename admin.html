@@ -1133,7 +1133,7 @@ const setuSvc = k => ((SETU && SETU.services.find(s=>s[0]===k)) || [k,k])[1];
 const setuArea = (st,c) => st==='*' ? 'All India' : (c ? c+', ' : '')+st;
 const setuDate = d => d ? new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '';
 async function loadSetu(){
-  SETU = await adminApi('/api/setu?action=admin');
+  SETU = await adminApi('/api/services?setu=1&action=admin');
   document.getElementById('setu-admin-demo').hidden = !SETU.demo;
   const pend = SETU.providers.filter(p=>p.status==='pending').length;
   document.getElementById('setu-p-count').textContent = pend ? '('+pend+' to check)' : '';
@@ -1181,7 +1181,7 @@ async function loadSetu(){
 }
 async function setuAct(action, body, kind){
   try{
-    const j = await adminApi('/api/setu?action='+action, 'POST', Object.assign({action}, body));
+    const j = await adminApi('/api/services?setu=1&action='+action, 'POST', Object.assign({action}, body));
     if(j.demo){ alert('Preview: this would be saved.'); return; }
     if(kind==='list') alert('Listed. Their profile is live and they have been emailed their private requests link:\n'+j.link);
     if(kind==='key') alert('New private requests link (the old one stops working). Send it to the provider:\n'+j.link);

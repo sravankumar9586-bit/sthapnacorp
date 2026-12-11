@@ -7,9 +7,9 @@
 // Preview deployments share the production database, so anything that is not the production
 // deployment runs Setu on sample data: it reads and writes nothing and sends no email.
 const crypto = require('crypto');
-const S = require('../assets/setu-data.js');
-const DEMO = require('./_lib/setu-demo');
-const { isAdmin } = require('./_lib/auth');
+const S = require('../../assets/setu-data.js');
+const DEMO = require('./setu-demo');
+const { isAdmin } = require('./auth');
 
 const LIVE = process.env.VERCEL_ENV === 'production' || process.env.SETU_DB === '1';
 const SITE = process.env.SITE_URL || 'https://www.sthapnacorp.com';
@@ -17,11 +17,11 @@ const SUPPORT = '+91 86861 45656';
 
 let db, mail, ready;
 function deps() {
-  if (!db) { db = require('./_lib/db'); mail = require('./_lib/mail'); }
+  if (!db) { db = require('./db'); mail = require('./mail'); }
 }
 async function q(text, params) {
   deps();
-  if (!ready) ready = db.query(require('./_lib/setu-schema')).catch((e) => { ready = null; throw e; });
+  if (!ready) ready = db.query(require('./setu-schema')).catch((e) => { ready = null; throw e; });
   await ready;
   return db.query(text, params);
 }

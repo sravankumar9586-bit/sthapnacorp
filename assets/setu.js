@@ -1,6 +1,6 @@
 // Sthapna Setu front end. Each page sets <body data-setu="...">; this file fills it in.
 (function () {
-  var S = window.SETU, API = '/api/setu';
+  var S = window.SETU, API = '/api/services?setu=1';
   var page = document.body.getAttribute('data-setu');
   if (!S || !page) return;
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -11,10 +11,10 @@
   function svc(k) { var s = S.service(k); return s ? s.name : k; }
   function area(state, city) { return state === '*' ? 'All India' : (city ? esc(city) + ', ' : '') + esc(state); }
   function stars(r) { var n = Math.round(Number(r) || 0), s = ''; for (var i = 1; i <= 5; i++) s += i <= n ? '★' : '☆'; return '<span class="stars setu-stars" aria-label="' + r + ' out of 5">' + s + '</span>'; }
-  function get(params) { return fetch(API + '?' + new URLSearchParams(params)).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); }); }
+  function get(params) { return fetch(API + '&' + new URLSearchParams(params)).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); }); }
   function post(action, body) {
     var b = Object.assign({ action: action }, body);
-    return fetch(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+    return fetch(API + '&action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
       .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); })
       .catch(function () { return { error: 'Could not reach SthapnaCorp. Please check your connection and try again.' }; });
   }
