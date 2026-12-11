@@ -512,12 +512,12 @@
         (o.status === 'completed' ? ' · ' + (o.payout_status === 'paid' ? 'paid out' : 'payout due') : '') + '</div>' : '';
       var body = '';
       if (['accepted', 'quoted', 'approved'].indexOf(o.status) >= 0) {
-        body = '<form class="quote-form"><div class="field" style="margin:0"><label>Your professional fee (₹)</label><input class="input" name="amount" type="number" min="1" step="1" value="' + (o.price != null ? o.price : '') + '" required></div>' +
+        body = '<form class="quote-form' + (tracking ? ' has-eta' : '') + '"><div class="field" style="margin:0"><label>Your professional fee (₹)</label><input class="input" name="amount" type="number" min="1" step="1" value="' + (o.price != null ? o.price : '') + '" required></div>' +
           '<div class="field" style="margin:0"><label>What it includes, documents needed, timeline</label><input class="input" name="note" maxlength="1500" value="' + esc(o.quote_note || '') + '"></div>' +
           (tracking ? '<div class="field" style="margin:0"><label>Expected completion (optional)</label><input class="input" type="date" name="eta" value="' + esc(o.eta || '') + '"></div>' : '') +
           '<button class="btn btn-navy btn-sm" type="submit">' + (o.status === 'accepted' ? 'Send quote' : 'Update quote') + '</button></form>';
       } else if (o.status === 'paid' || o.status === 'in_progress') {
-        body = '<form class="upd"><div class="field" style="margin:0"><label>Status</label><select class="input" name="status">' +
+        body = '<form class="upd' + (tracking && o.steps && o.steps.length ? ' has-steps' : '') + '"><div class="field" style="margin:0"><label>Status</label><select class="input" name="status">' +
           '<option value="in_progress"' + (o.status === 'in_progress' ? ' selected' : '') + '>In progress</option><option value="completed">Completed</option></select></div>' +
           (tracking && o.steps && o.steps.length ? '<div class="field" style="margin:0"><label>Step done</label><select class="input" name="milestone"><option value="">No change</option>' +
             o.steps.map(function (st) { return '<option value="' + esc(st.k) + '"' + (o.milestone === st.k ? ' selected' : '') + '>' + esc(st.label) + '</option>'; }).join('') + '</select></div>' +
