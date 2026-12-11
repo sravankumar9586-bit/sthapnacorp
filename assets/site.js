@@ -258,6 +258,7 @@
       if (calForm && calOut) renderCal();
       if (renderFee) renderFee();
       renderUpdates(data);
+      try { document.dispatchEvent(new CustomEvent('sc:overrides')); } catch (e) { /* old browsers */ }
     }).catch(function () { /* the regular statutory dates stay on screen */ });
   }
 

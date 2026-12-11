@@ -243,6 +243,7 @@
       bm1: 'board-meetings', aud1: 'auditor-appointment-and-resignation', inc20a: 'commencement-of-business' };
     var ENTITY = { pvt: 'Private limited company', opc: 'One person company', llp: 'LLP' };
     var editingCompany = false;
+    document.addEventListener('sc:overrides', function () { if (listData && !editingCompany) drawCompany(listData); });
     var companyForm = function (p) {
       p = p || {};
       var radio = function (v) { return '<label class="opt-inline"><input type="radio" name="entity" value="' + v + '"' + ((p.entity || 'pvt') === v ? ' checked' : '') + '> ' + ENTITY[v] + '</label>'; };
@@ -264,7 +265,7 @@
       var p = j.profile;
       var D = window.SCDeadlines;
       if (!p || !p.company || editingCompany) {
-        box.innerHTML = '<div class="panel company-panel"><h3>My company</h3><p class="small muted">Save your company details once. We show the filings coming up for it, and your expert sees them when you place a request.</p>' + companyForm(p) + '</div>';
+        box.innerHTML = '<div class="panel company-panel"><h3>My company</h3><p class="small muted">Save your company details once and see the filings coming up for it, with a one-tap way to get each one done.</p>' + companyForm(p) + '</div>';
         return;
       }
       var today = D.todayIST();
@@ -286,14 +287,14 @@
       show('my-order');
       var draft = keepChat && $('#chat-input') ? $('#chat-input').value : '';
       var q = tokenQ ? '&t=' + encodeURIComponent(tokenQ) : '';
-      var labels = STEPS.slice();
-      if (o.milestone_label && o.step === 4) labels[4] = o.milestone_label;
+      var labels = STEPS;
       var stepHtml = o.status === 'cancelled' ? '<p class="callout">This request was cancelled.</p>' :
         '<div class="status-steps six">' + labels.map(function (s, i) { return '<div class="' + (i < o.step ? 'on' : i === o.step ? 'now' : '') + '">' + esc(s) + '</div>'; }).join('') + '</div>';
       var nx = o.next_step;
       var WHO = { you: 'Waiting on you', expert: 'With your expert', sthapnacorp: 'With SthapnaCorp', done: 'Done' };
       var nextHtml = nx ? '<div class="next-card who-' + nx.who + '"><div class="who">' + WHO[nx.who] + '</div><strong>' + esc(nx.title) + '</strong><p>' + esc(nx.text) +
         (nx.eta ? ' <span class="eta">Expected completion: ' + niceDate(nx.eta) + '</span>' : '') + '</p>' +
+        (o.milestone_label && o.step === 4 && nx.who === 'you' ? '<p class="small">Done so far: ' + esc(o.milestone_label) + '</p>' : '') +
         (nx.who === 'you' && o.checklist && o.checklist.missing && ['paid', 'in_progress'].indexOf(o.status) >= 0 ? '<a class="btn btn-gold btn-sm" href="#docs-needed">Upload documents</a>' : '') + '</div>' : '';
       var cl = o.checklist;
       var checklistHtml = cl && cl.items.length ? '<div class="panel" id="docs-needed"><div class="cl-head"><h3>Documents we need</h3><span class="cl-count">' + cl.done + ' of ' + cl.total + ' sent</span></div>' +
@@ -334,7 +335,7 @@
         (qs.get('new') ? '<div class="form-msg ok" style="display:block;margin-bottom:14px">Request submitted. We have emailed you a link to this page.</div>' : '') +
         '<div class="panel"><div class="label">Request ' + esc(o.ref) + ' · ' + when(o.created_at) + '</div><h2 style="margin:6px 0 4px">' + esc(o.service) + '</h2>' +
         '<p class="muted">' + esc(o.city || '') + ' · <strong>' + esc(o.status_label) + '</strong></p>' + stepHtml + (action || nextHtml) + expertHtml + '</div>' +
-        (finalHtml ? '<div style="margin-top:16px">' + finalHtml + '</div>' : '') + (checklistHtml ? '<div style="margin-top:16px">' + checklistHtml + '</div>' : '') +
+        (checklistHtml ? '<div style="margin-top:16px">' + checklistHtml + '</div>' : '') + (finalHtml ? '<div style="margin-top:16px">' + finalHtml + '</div>' : '') +
         '<div class="my-grid"><div class="panel"><h3>Chat with ' + (ex ? 'your expert' : 'SthapnaCorp') + '</h3><div class="chat" id="chat">' + chatHtml(o.messages, 'client') + '</div>' +
         (o.can.message ? '<form class="chat-form" id="chat-form"><textarea class="input" id="chat-input" rows="2" maxlength="3000" placeholder="Type a message"></textarea><div class="chat-acts"><label class="btn btn-sm file-btn">📎 Attach<input type="file" id="file-input" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label><button class="btn btn-navy btn-sm" type="submit">Send</button></div><div class="form-msg" role="status"></div></form>' : '') +
         '</div><div><div class="panel"><h3>' + (finals.length ? 'Working documents' : 'Documents') + '</h3>' + filesHtml(working, q) + '</div>' +
