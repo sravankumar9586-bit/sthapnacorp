@@ -1,0 +1,298 @@
+// Sthapna Setu front end. Each page sets <body data-setu="...">; this file fills it in.
+(function () {
+  var S = window.SETU, API = '/api/setu';
+  var page = document.body.getAttribute('data-setu');
+  if (!S || !page) return;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function qs(k) { return new URLSearchParams(location.search).get(k) || ''; }
+  function date(d) { if (!d) return ''; var x = new Date(d); return isNaN(x) ? '' : x.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
+  function money(n) { return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+  function svc(k) { var s = S.service(k); return s ? s.name : k; }
+  function area(state, city) { return state === '*' ? 'All India' : (city ? esc(city) + ', ' : '') + esc(state); }
+  function stars(r) { var n = Math.round(Number(r) || 0), s = ''; for (var i = 1; i <= 5; i++) s += i <= n ? '★' : '☆'; return '<span class="stars setu-stars" aria-label="' + r + ' out of 5">' + s + '</span>'; }
+  function get(params) { return fetch(API + '?' + new URLSearchParams(params)).then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); }); }
+  function post(action, body) {
+    var b = Object.assign({ action: action }, body);
+    return fetch(API + '?action=' + action, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) })
+      .then(function (r) { return r.json().then(function (j) { j._status = r.status; return j; }); })
+      .catch(function () { return { error: 'Could not reach SthapnaCorp. Please check your connection and try again.' }; });
+  }
+  var demoShown = false;
+  function demo(j, extra) {
+    if (!j || !j.demo || demoShown) return;
+    demoShown = true;
+    var d = document.createElement('div');
+    d.className = 'setu-demo';
+    d.innerHTML = '<div class="wrap"><strong>Preview with sample data.</strong> The providers, quotes and ratings here are examples. Nothing you enter is saved or sent.' + (extra || '') + '</div>';
+    var main = document.querySelector('main'); main.insertBefore(d, main.firstChild);
+  }
+  function msg(el, text, ok) { el.textContent = text || ''; el.className = 'form-msg' + (text ? (ok ? ' ok' : ' err') : ''); }
+  function opts(list, sel, first) {
+    return (first ? '<option value="">' + first + '</option>' : '') + list.map(function (o) {
+      var v = Array.isArray(o) ? o[0] : o, t = Array.isArray(o) ? o[1] : o;
+      return '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(t) + '</option>';
+    }).join('');
+  }
+  var SVC_OPTS = S.SERVICES.map(function (s) { return [s.key, s.name]; });
+
+  // ----- Finder: hub and service pages -----
+  function finder() {
+    var f = $('#setu-find'); if (!f) return;
+    var preset = f.getAttribute('data-service') || qs('s');
+    f.service.innerHTML = opts(SVC_OPTS, preset, 'Choose a registration or licence');
+    f.state.innerHTML = opts(S.STATES, qs('st'), 'Choose your state');
+    if (qs('c')) f.city.value = qs('c');
+    function hint() {
+      var s = S.service(f.service.value), h = $('#setu-level');
+      if (!h) return;
+      h.textContent = !s ? '' : s.level === 'india' ? 'Done online: a provider anywhere in India can handle it. Your state still decides where you register.' :
+        s.level === 'state' ? 'Run by your state: we show providers checked for your state.' : 'Issued by your city or local body: we show providers checked for your city.';
+      f.city.required = !!(s && s.level === 'city');
+    }
+    f.service.addEventListener('change', hint); hint();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var out = $('#setu-results'), m = f.querySelector('.form-msg');
+      if (!f.service.value) return msg(m, 'Choose a registration or licence.');
+      if (!f.state.value) return msg(m, 'Choose your state.');
+      var s = S.service(f.service.value);
+      if (s.level === 'city' && !f.city.value.trim()) return msg(m, 'Enter your city; a trade licence is issued city by city.');
+      msg(m, '');
+      out.innerHTML = '<p class="muted">Finding checked providers…</p>';
+      var p = { action: 'list', service: f.service.value, state: f.state.value, city: f.city.value.trim() };
+      history.replaceState(null, '', location.pathname + '?s=' + encodeURIComponent(p.service) + '&st=' + encodeURIComponent(p.state) + (p.city ? '&c=' + encodeURIComponent(p.city) : '') + '#results');
+      get(p).then(function (j) {
+        demo(j);
+        if (j.error) { out.innerHTML = '<p class="err-text">' + esc(j.error) + '</p>'; return; }
+        var where = s.level === 'city' ? esc(p.city) : esc(p.state);
+        if (!j.providers.length) {
+          out.innerHTML = '<div class="panel setu-empty"><h3>No checked provider for ' + esc(s.name) + ' in ' + where + ' yet</h3><p>We list a provider only after we have checked them, so some areas are still empty. You can ask SthapnaCorp directly instead, and we will help you.</p>' +
+            '<p><a class="btn btn-navy" href="/order">Ask SthapnaCorp</a> <a class="btn btn-line" href="/setu/join">Know a good provider? They can apply</a></p></div>';
+          return;
+        }
+        out.innerHTML = '<p class="setu-count">' + j.providers.length + ' checked provider' + (j.providers.length > 1 ? 's' : '') + ' for ' + esc(s.name) + ' in ' + where + '. <a href="/setu/how-ranking">How we order this list</a></p>' +
+          j.providers.map(function (x) { return card(x, p); }).join('');
+      });
+    });
+    if (preset && qs('st')) f.dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+  function card(x, p) {
+    var link = '/setu/provider?p=' + encodeURIComponent(x.slug) + '&s=' + encodeURIComponent(p.service) + '&st=' + encodeURIComponent(p.state) + (p.city ? '&c=' + encodeURIComponent(p.city) : '');
+    return '<article class="setu-card"><div class="setu-card-main"><h3><a href="' + link + '">' + esc(x.business_name) + '</a></h3>' +
+      '<div class="setu-meta">' + esc(x.city) + ', ' + esc(x.state) + ' · Checked by SthapnaCorp on ' + date(x.checked_on) + '</div>' +
+      '<div class="setu-rate">' + (x.ratings ? stars(x.rating) + ' <strong>' + Number(x.rating).toFixed(1) + '</strong> from ' + x.ratings + ' rating' + (x.ratings > 1 ? 's' : '') : '<span class="pill cool">New: no ratings yet</span>') +
+      ' · ' + x.done + ' job' + (x.done === 1 ? '' : 's') + ' finished</div>' + (x.about ? '<p>' + esc(x.about) + '</p>' : '') + '</div>' +
+      '<div class="setu-card-cta"><a class="btn btn-navy" href="' + link + '#quote">Ask for a quote</a><a class="small" href="' + link + '">Profile and reviews</a></div></article>';
+  }
+
+  // ----- Provider profile and the quote request form -----
+  function profile() {
+    var box = $('#setu-profile'), slug = qs('p');
+    if (!slug) { box.innerHTML = '<p>Choose a provider from <a href="/setu">Sthapna Setu</a>.</p>'; return; }
+    get({ action: 'provider', slug: slug }).then(function (j) {
+      demo(j);
+      if (j.error) { box.innerHTML = '<p class="err-text">' + esc(j.error) + ' <a href="/setu">Back to Sthapna Setu</a></p>'; return; }
+      var p = j.provider;
+      document.title = p.business_name + ' | Sthapna Setu | SthapnaCorp';
+      $('#setu-name').textContent = p.business_name;
+      var cov = p.coverage.map(function (c) { return '<li>' + esc(svc(c.service)) + ': ' + area(c.state, c.city) + '</li>'; }).join('');
+      var rev = p.reviews.length ? p.reviews.map(function (r) {
+        return '<div class="setu-review">' + stars(r.rating) + ' <span class="muted small">' + esc(r.name) + ' · ' + esc(svc(r.service)) + ' · ' + date(r.at) + '</span>' +
+          (r.review ? '<p>' + esc(r.review) + '</p>' : '') + (r.reply ? '<p class="setu-reply"><strong>Reply from the provider:</strong> ' + esc(r.reply) + '</p>' : '') + '</div>';
+      }).join('') : '<p class="muted">No ratings yet. Ratings come only from customers whose job through Sthapna Setu is finished.</p>';
+      box.innerHTML = '<div class="setu-prof"><div>' +
+        '<div class="setu-rate big">' + (p.ratings ? stars(p.rating) + ' <strong>' + Number(p.rating).toFixed(1) + '</strong> from ' + p.ratings + ' rating' + (p.ratings > 1 ? 's' : '') : '<span class="pill cool">New: no ratings yet</span>') + ' · ' + p.done + ' finished through Sthapna Setu</div>' +
+        (p.about ? '<p>' + esc(p.about) + '</p>' : '') +
+        '<h2 class="setu-h">What they handle</h2><ul class="setu-cov">' + cov + '</ul>' +
+        '<h2 class="setu-h">Ratings</h2>' + rev + '</div>' +
+        '<aside class="panel setu-seller"><h3>Provider details</h3><dl>' +
+        '<dt>Business</dt><dd>' + esc(p.business_name) + '</dd><dt>Address</dt><dd>' + esc(p.address || '') + '</dd>' +
+        '<dt>Customer care</dt><dd>' + esc(p.customer_care || '') + '</dd><dt>GST</dt><dd>' + (p.gstin ? esc(p.gstin) : 'Not GST registered') + '</dd>' +
+        '<dt>Checked by SthapnaCorp</dt><dd>' + date(p.checked_on) + '</dd></dl>' +
+        '<p class="small muted">This provider is an independent business, not a CA, CS, CMA or advocate. Your agreement and payment are with them. SthapnaCorp checks providers, passes on requests and handles <a href="/setu/complaints">complaints</a>.</p></aside></div>';
+      quoteForm(p);
+    });
+  }
+  function quoteForm(p) {
+    var f = $('#setu-ask'); if (!f) return;
+    var mine = [];
+    p.coverage.forEach(function (c) { if (mine.indexOf(c.service) === -1) mine.push(c.service); });
+    f.service.innerHTML = opts(mine.map(function (k) { return [k, svc(k)]; }), qs('s'), mine.length > 1 ? 'Choose' : '');
+    f.state.innerHTML = opts(S.STATES, qs('st') || p.state, 'Choose your state');
+    f.city.value = qs('c') || '';
+    f.hidden = false;
+    $('#setu-ask-to').textContent = p.business_name;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button');
+      var body = { slug: p.slug, service: f.service.value, state: f.state.value, city: f.city.value, name: f.name.value, mobile: f.mobile.value, email: f.email.value,
+        details: f.details.value, consent: f.consent.checked, website: f.website.value };
+      btn.disabled = true; msg(m, 'Sending…', true);
+      post('request', body).then(function (j) {
+        btn.disabled = false;
+        if (j.error) return msg(m, j.error);
+        if (j.token) location.href = '/setu/request?t=' + encodeURIComponent(j.token) + '&new=1';
+        else msg(m, 'Sent.', true);
+      });
+    });
+  }
+
+  // ----- The customer's request page -----
+  var STEPS = [['new', 'Request sent'], ['quoted', 'Quote received'], ['accepted', 'Quote accepted'], ['delivered', 'Work delivered'], ['done', 'Finished']];
+  function requestPage() {
+    var box = $('#setu-req'), t = qs('t');
+    if (!t) { box.innerHTML = '<p>Please open this page from the link in your email.</p>'; return; }
+    get({ action: 'req', t: t }).then(function (j) {
+      demo(j, ' See each stage: <a href="?t=demo-new">sent</a> · <a href="?t=demo-quoted">quoted</a> · <a href="?t=demo-accepted">accepted</a> · <a href="?t=demo-delivered">delivered</a> · <a href="?t=demo-done">finished</a>.');
+      if (j.error) { box.innerHTML = '<p class="err-text">' + esc(j.error) + '</p>'; return; }
+      var r = j.request, p = r.provider, q = r.quote, at = -1;
+      STEPS.forEach(function (s, i) { if (s[0] === r.status) at = i; });
+      var steps = at < 0 ? '<p><span class="pill cool">' + esc(r.label) + '</span></p>' : '<ol class="setu-steps">' + STEPS.map(function (s, i) { return '<li class="' + (i < at ? 'done' : i === at ? 'now' : '') + '">' + s[1] + '</li>'; }).join('') + '</ol>';
+      var quote = q ? '<div class="panel setu-quote"><h3>Written quote from ' + esc(p.business_name) + '</h3><table class="setu-qt"><tbody>' +
+        '<tr><td>Service fee</td><td>' + money(q.fee) + '</td></tr>' + (q.gst_pct ? '<tr><td>GST at ' + q.gst_pct + '% on the service fee</td><td>' + money(q.gst) + '</td></tr>' : '<tr><td>GST</td><td>Not charged (provider not GST registered)</td></tr>') +
+        (q.govt_fee ? '<tr><td>Government fee, paid at cost</td><td>' + money(q.govt_fee) + '</td></tr>' : '') + '<tr class="tot"><td>Total you pay the provider</td><td>' + money(q.total) + '</td></tr></tbody></table>' +
+        '<p><strong>Time:</strong> ' + esc(q.days) + '<br><strong>Includes:</strong> ' + esc(q.includes) + (q.excludes ? '<br><strong>Not included:</strong> ' + esc(q.excludes) : '') + '<br><strong>Quote valid until:</strong> ' + date(q.valid_until) + '</p></div>' : '';
+      var act = '';
+      if (r.status === 'new') act = '<p>' + esc(p.business_name) + ' will send you a written quote by email. Nothing is agreed until you accept it.</p><button class="btn btn-line" data-act="cancel">Withdraw this request</button>';
+      if (r.status === 'quoted') act = '<p>If you accept, ' + esc(p.business_name) + ' gets your contact details and starts. You pay them directly and they give you the bill.</p>' +
+        '<button class="btn btn-navy btn-lg" data-act="accept">Accept the quote</button> <button class="btn btn-line" data-act="decline">Decline</button>';
+      if (r.status === 'accepted') act = '<p>You accepted on ' + date(r.accepted_at) + '. ' + esc(p.business_name) + ' will contact you. Customer care: ' + esc(p.customer_care || '') + '.</p><button class="btn btn-line" data-act="confirm">The work is finished</button>';
+      if (r.status === 'delivered') act = '<p>' + esc(p.business_name) + ' says the work is done. Please confirm once you have what you need.</p><button class="btn btn-navy" data-act="confirm">Yes, it is finished</button>';
+      if (r.status === 'done') act = r.rating ? '<p>You rated this job ' + stars(r.rating) + (r.rating_status === 'held' ? ' (we are reviewing this rating before it is shown)' : '') + '. Thank you.</p>' :
+        '<form class="panel setu-rateform" id="setu-rate"><h3>How did ' + esc(p.business_name) + ' do?</h3><div class="setu-pick">' + [1, 2, 3, 4, 5].map(function (n) { return '<label><input type="radio" name="rating" value="' + n + '"> ' + n + ' ★</label>'; }).join('') + '</div>' +
+        '<div class="field"><label for="r-text">A few words for other customers (optional)</label><textarea class="input" id="r-text" name="review" rows="3" maxlength="1000"></textarea></div><button class="btn btn-navy" type="submit">Post my rating</button><div class="form-msg" role="status"></div></form>';
+      box.innerHTML = '<div class="setu-reqhead"><div><span class="muted small">Reference ' + esc(r.ref) + '</span><h2 class="setu-h">' + esc(svc(r.service)) + ' · ' + esc(r.city ? r.city + ', ' : '') + esc(r.state) + '</h2></div><span class="pill cool">' + esc(r.label) + '</span></div>' +
+        steps + quote + '<div class="setu-act">' + act + '<div class="form-msg" role="status" id="setu-act-msg"></div></div>' +
+        '<p class="small muted">Something wrong? <a href="/setu/complaints?ref=' + encodeURIComponent(r.ref) + '">Raise a complaint</a>; you get a ticket number at once.</p>';
+      box.querySelectorAll('[data-act]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var a = b.getAttribute('data-act'), body = { t: t };
+          if (a === 'decline') { var why = prompt('Optional: tell the provider why (for example, price or timing).'); if (why === null) return; body.reason = why; }
+          if (a === 'cancel' && !confirm('Withdraw this request?')) return;
+          b.disabled = true;
+          post(a, body).then(function (x) { if (x.error) { b.disabled = false; return msg($('#setu-act-msg'), x.error); } if (x.demo) return msg($('#setu-act-msg'), 'Preview: this would be saved, and the provider told.', true); location.reload(); });
+        });
+      });
+      var rf = $('#setu-rate');
+      if (rf) rf.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var v = rf.querySelector('input[name=rating]:checked'), m = rf.querySelector('.form-msg');
+        if (!v) return msg(m, 'Choose 1 to 5 stars.');
+        post('rate', { t: t, rating: Number(v.value), review: rf.review.value }).then(function (x) { if (x.error) return msg(m, x.error); if (x.demo) return msg(m, 'Preview: your rating would be posted.', true); location.reload(); });
+      });
+      if (qs('new')) { var n = document.createElement('p'); n.className = 'callout'; n.textContent = 'Your request has gone to ' + p.business_name + '. We have emailed you this page’s link so you can come back to it.'; box.insertBefore(n, box.firstChild); }
+    });
+  }
+
+  // ----- The provider's page -----
+  function partnerPage() {
+    var box = $('#setu-partner'), k = qs('k');
+    if (!k) { box.innerHTML = '<p>Please open your Sthapna Setu page from the link in your email.</p>'; return; }
+    get({ action: 'pjobs', k: k }).then(function (j) {
+      demo(j);
+      if (j.error) { box.innerHTML = '<p class="err-text">' + esc(j.error) + '</p>'; return; }
+      var head = '<p><strong>' + esc(j.business_name) + '</strong>' + (j.status === 'paused' ? ' · <span class="pill warm">Paused: not shown to customers</span>' : '') +
+        (j.fee_per_job != null ? ' · SthapnaCorp fee: ' + money(j.fee_per_job) + ' for each accepted quote' : '') + '</p>';
+      var jobs = j.jobs.length ? j.jobs.map(function (x) { return job(x, j); }).join('') : '<p class="muted">No requests yet. We email you when a customer asks you for a quote.</p>';
+      box.innerHTML = head + jobs;
+      box.querySelectorAll('form[data-ref]').forEach(function (f) {
+        var ref = f.getAttribute('data-ref'), act = f.getAttribute('data-act');
+        if (act === 'quote') {
+          var upd = function () { var fee = Number(f.fee.value) || 0, g = Number(f.govt_fee.value) || 0, gst = j.gst_registered ? Math.round(fee * 18) / 100 : 0; f.querySelector('.q-total').textContent = 'Customer pays you ' + money(fee + g + gst) + (gst ? ' (includes GST ' + money(gst) + ')' : ''); };
+          f.addEventListener('input', upd); upd();
+        }
+        f.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var m = f.querySelector('.form-msg'), body = { k: k, ref: ref };
+          Array.prototype.forEach.call(f.elements, function (el) { if (el.name) body[el.name] = el.value; });
+          post(act, body).then(function (x) { if (x.error) return msg(m, x.error); if (x.demo) return msg(m, 'Preview: this would be saved and the customer emailed.', true); location.reload(); });
+        });
+      });
+      box.querySelectorAll('button[data-pdecline]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var why = prompt('Tell us why you cannot take this up (the customer is told you cannot take it).'); if (why === null) return;
+          post('pdecline', { k: k, ref: b.getAttribute('data-pdecline'), reason: why }).then(function (x) { if (x.error) return alert(x.error); if (x.demo) return alert('Preview: this would be saved.'); location.reload(); });
+        });
+      });
+    });
+  }
+  function job(x, j) {
+    var h = '<div class="panel setu-job"><div class="setu-reqhead"><div><span class="muted small">' + esc(x.ref) + ' · ' + date(x.created_at) + '</span><h3>' + esc(svc(x.service)) + ' · ' + esc(x.city ? x.city + ', ' : '') + esc(x.state) + '</h3></div><span class="pill cool">' + esc(x.status) + '</span></div>' +
+      '<p><strong>' + esc(x.name) + '</strong>' + (x.mobile ? ' · ' + esc(x.mobile) + ' · ' + esc(x.email) : ' · contact details show once the customer accepts your quote') + '</p>' + (x.details ? '<p>' + esc(x.details) + '</p>' : '');
+    if (x.quote) h += '<p class="small">Your quote: ' + money(x.quote.total) + ' in total, ' + esc(x.quote.days) + '</p>';
+    if (x.status === 'new' || x.status === 'quoted') {
+      h += '<form data-ref="' + esc(x.ref) + '" data-act="quote" class="setu-qform"><h4>' + (x.status === 'quoted' ? 'Change your quote' : 'Send your written quote') + '</h4><div class="row2">' +
+        '<div class="field"><label>Your service fee (₹)</label><input class="input" name="fee" type="number" min="1" step="1" required value="' + (x.quote ? x.quote.fee : '') + '"></div>' +
+        '<div class="field"><label>Government fee at cost (₹, 0 if none)</label><input class="input" name="govt_fee" type="number" min="0" step="1" value="' + (x.quote ? x.quote.govt_fee : 0) + '"></div></div>' +
+        '<div class="field"><label>How long it will take</label><input class="input" name="days" maxlength="60" required placeholder="For example, 7 to 10 working days" value="' + esc(x.quote ? x.quote.days : '') + '"></div>' +
+        '<div class="field"><label>What your fee includes</label><textarea class="input" name="includes" rows="2" maxlength="600" required>' + esc(x.quote ? x.quote.includes : '') + '</textarea></div>' +
+        '<div class="field"><label>Not included (optional)</label><input class="input" name="excludes" maxlength="400" value="' + esc(x.quote ? x.quote.excludes : '') + '"></div>' +
+        '<p class="small q-total"></p><p class="small muted">' + (j.gst_registered ? 'GST at 18% on your service fee is added to the quote, as you are GST registered.' : 'No GST is added, as you are not GST registered with us.') + '</p>' +
+        '<button class="btn btn-navy" type="submit">Send quote</button> <button class="btn btn-line" type="button" data-pdecline="' + esc(x.ref) + '">I cannot take this up</button><div class="form-msg" role="status"></div></form>';
+    }
+    if (x.status === 'accepted') h += '<form data-ref="' + esc(x.ref) + '" data-act="pdone"><input type="hidden" name="note" value=""><button class="btn btn-navy" type="submit">Mark the work delivered</button><div class="form-msg" role="status"></div></form>';
+    if (x.review && !x.reply) h += '<p>' + stars(x.rating) + ' ' + esc(x.review) + '</p><form data-ref="' + esc(x.ref) + '" data-act="reply"><div class="field"><label>Reply once, in public</label><textarea class="input" name="reply" rows="2" maxlength="600"></textarea></div><button class="btn btn-line" type="submit">Post reply</button><div class="form-msg" role="status"></div></form>';
+    if (x.fee_due != null) h += '<p class="small muted">SthapnaCorp fee for this job: ' + money(x.fee_due) + (x.fee_paid_at ? ' · paid' : ' · due') + '</p>';
+    return h + '</div>';
+  }
+
+  // ----- Join -----
+  function joinPage() {
+    var f = $('#setu-join'); if (!f) return;
+    f.state.innerHTML = opts(S.STATES, '', 'Choose');
+    var rows = $('#setu-areas');
+    function addRow() {
+      var d = document.createElement('div'); d.className = 'setu-area';
+      d.innerHTML = '<select class="input" data-k="service" aria-label="Service">' + opts(SVC_OPTS, '', 'Service') + '</select>' +
+        '<select class="input" data-k="state" aria-label="State">' + opts([['*', 'All India (online services)']].concat(S.STATES.map(function (s) { return [s, s]; })), '', 'State') + '</select>' +
+        '<input class="input" data-k="city" placeholder="City (trade licence)" aria-label="City" maxlength="60"><button type="button" class="linkish" aria-label="Remove">Remove</button>';
+      d.querySelector('button').addEventListener('click', function () { if (rows.children.length > 1) d.remove(); });
+      rows.appendChild(d);
+    }
+    addRow();
+    $('#setu-add-area').addEventListener('click', addRow);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button[type=submit]');
+      var req = Array.prototype.map.call(rows.children, function (d) { return { service: d.querySelector('[data-k=service]').value, state: d.querySelector('[data-k=state]').value, city: d.querySelector('[data-k=city]').value }; })
+        .filter(function (x) { return x.service && x.state; });
+      for (var i = 0; i < req.length; i++) {
+        var s = S.service(req[i].service);
+        if (req[i].state === '*' && s.level !== 'india') return msg(m, s.name + ' is handled state by state. Choose a state for it.');
+      }
+      var body = { business_name: f.business_name.value, contact_name: f.contact_name.value, email: f.email.value, mobile: f.mobile.value, customer_care: f.customer_care.value,
+        address: f.address.value, city: f.city.value, state: f.state.value, gstin: f.gstin.value, about: f.about.value, requested: req,
+        not_member: f.not_member.checked, agree: f.agree.checked, website: f.website.value };
+      btn.disabled = true; msg(m, 'Sending…', true);
+      post('join', body).then(function (j) {
+        btn.disabled = false; demo(j);
+        if (j.error) return msg(m, j.error);
+        f.innerHTML = '<h2 class="setu-h">Thank you. Your application is in.</h2><p>We will contact you to arrange the checks: identity, your business, three past customers, a test job and the provider agreement. You are listed only once every check is done.</p>' + (j.demo ? '<p class="small muted">Preview: nothing was saved or sent.</p>' : '');
+      });
+    });
+  }
+
+  // ----- Complaints -----
+  function complaintsPage() {
+    var f = $('#setu-complain'); if (!f) return;
+    if (qs('ref')) f.ref.value = qs('ref');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button');
+      btn.disabled = true; msg(m, 'Sending…', true);
+      post('complain', { name: f.name.value, email: f.email.value, mobile: f.mobile.value, ref: f.ref.value, text: f.text.value, website: f.website.value }).then(function (j) {
+        btn.disabled = false; demo(j);
+        if (j.error) return msg(m, j.error);
+        f.innerHTML = '<h2 class="setu-h">Your ticket number is ' + esc(j.ticket) + '</h2><p>Our grievance officer will acknowledge your complaint within 48 hours and resolve it within one month. Please quote the ticket number if you write to us.</p>' + (j.demo ? '<p class="small muted">Preview: nothing was saved or sent.</p>' : '');
+      });
+    });
+  }
+
+  if (page === 'hub' || page === 'service') finder();
+  if (page === 'provider') profile();
+  if (page === 'request') requestPage();
+  if (page === 'partner') partnerPage();
+  if (page === 'join') joinPage();
+  if (page === 'complaints') complaintsPage();
+})();
