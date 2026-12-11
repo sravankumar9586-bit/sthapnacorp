@@ -134,6 +134,7 @@ strong{font-weight:600}
 .section.dark .eyebrow{color:var(--gold2);background:rgba(255,255,255,.08)}
 .sec-head{display:grid;gap:14px;margin-bottom:44px;max-width:780px}
 .sec-head.center{margin-inline:auto;text-align:center;justify-items:center}
+.sec-head.center .eyebrow{justify-self:center}
 .sec-head.center .lede{margin-inline:auto}
 @media (max-width:700px){.section{padding-block:60px}.sec-head{margin-bottom:32px}}
 
