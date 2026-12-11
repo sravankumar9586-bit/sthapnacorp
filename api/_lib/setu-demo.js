@@ -39,11 +39,11 @@ function request(token) {
   if (t === 'demo-new') return { ...base, status: 'new', quote: null };
   if (t === 'demo-accepted') return { ...base, status: 'accepted', quote: QUOTE, quoted_at: D(2), accepted_at: D(1) };
   if (t === 'demo-delivered') return { ...base, status: 'delivered', quote: QUOTE, quoted_at: D(2), accepted_at: D(1), delivered_at: D(0) };
-  if (t === 'demo-done') return { ...base, status: 'done', quote: QUOTE, quoted_at: D(2), accepted_at: D(1), delivered_at: D(0), done_at: D(0), rating: 5, review: 'Quick and clear.' };
+  if (t === 'demo-done') return { ...base, status: 'done', quote: QUOTE, quoted_at: D(2), accepted_at: D(1), delivered_at: D(0), done_at: D(0), rating: null };
   return { ...base, status: 'quoted', quote: QUOTE, quoted_at: D(1) };
 }
 
-const PARTNER = { business_name: PROVIDERS[0].business_name, status: 'listed', fee_per_job: 300,
+const PARTNER = { business_name: PROVIDERS[0].business_name, status: 'listed', fee_per_job: 300, gst_registered: true,
   jobs: [
     { ref: 'SETU-DEMO1', service: 'gst-registration', state: 'Karnataka', city: 'Bengaluru', status: 'new', created_at: D(0), name: 'Sample customer', details: 'Home bakery, selling online. Need GST registration.' },
     { ref: 'SETU-DEMO2', service: 'shops-establishments', state: 'Karnataka', city: 'Bengaluru', status: 'accepted', created_at: D(4), name: 'Second sample', mobile: '00000000010 (sample)', email: 'customer@example.com', details: 'Small office, 3 staff.', quote: QUOTE },
