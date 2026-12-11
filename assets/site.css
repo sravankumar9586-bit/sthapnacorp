@@ -319,7 +319,9 @@ textarea.input{min-height:104px;resize:vertical}
 /* legal */
 .legal h2{font-size:22px;margin:34px 0 10px}
 .legal p,.legal li{color:var(--ink2)}
-.legal ul{padding-left:22px;display:grid;gap:6px}
+.legal ul,.legal ol{padding-left:22px;display:grid;gap:6px}
+.legal p+p{margin-top:12px}
+.legal h2:first-child{margin-top:0}
 @media (max-width:560px){
   .board{padding:16px}
   .board-row{grid-template-columns:minmax(0,1fr) auto;gap:6px 10px}
