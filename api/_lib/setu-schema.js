@@ -89,4 +89,8 @@ CREATE TABLE IF NOT EXISTS setu_complaints (
   resolved_at TIMESTAMPTZ,
   resolution  TEXT
 );
+-- Early providers: no fee on accepted quotes until this date (3 months from listing for those who apply by 31 March 2027).
+ALTER TABLE setu_providers ADD COLUMN IF NOT EXISTS fee_free_until DATE;
+ALTER TABLE setu_providers ADD COLUMN IF NOT EXISTS free_reminded_at TIMESTAMPTZ;
+ALTER TABLE setu_providers ADD COLUMN IF NOT EXISTS link_sent_at TIMESTAMPTZ;
 `;

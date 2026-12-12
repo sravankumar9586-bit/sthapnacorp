@@ -1,6 +1,6 @@
 const { query } = require('./_lib/db');
 const mail = require('./_lib/mail');
-const { isAdmin } = require('./_lib/auth');
+const { isAdmin, setAdminCookie } = require('./_lib/auth');
 
 function withTimeout(promise, ms, label) {
   return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(label + ' timed out after ' + ms / 1000 + 's')), ms))]);
@@ -9,7 +9,15 @@ function withTimeout(promise, ms, label) {
 // Admin-only health check: verifies the password without touching the database,
 // then reports whether the database and email are working.
 module.exports = async function (req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  // Sign out this device.
+  if (req.method === 'POST' && (req.body || {}).action === 'logout') {
+    setAdminCookie(req, res, false);
+    return res.status(200).json({ ok: true });
+  }
   if (!isAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
+  // Signing in with the password (not just a saved cookie) keeps this device signed in, when asked.
+  if (req.headers['x-admin-password'] && req.headers['x-admin-remember'] === '1') setAdminCookie(req, res, true);
 
   const out = {
     env: {

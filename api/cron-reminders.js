@@ -132,7 +132,13 @@ async function followUpDigest() {
   const experts = (await query(
     "SELECT id, created_at, name, qualification, city FROM providers WHERE status = 'pending' ORDER BY created_at"
   )).rows;
-  if (!leads.length && !orders.length && !experts.length) return;
+  // Sthapna Setu: applications to check, requests a provider has not quoted in a day, open complaints.
+  // Also sends early providers their reminder a week before the free period ends.
+  const setu = require('./_lib/setu-api');
+  await setu.freeReminders().catch((err) => console.error('setu free reminders failed:', err.message));
+  const su = (await setu.digest().catch((err) => { console.error('setu digest failed:', err.message); return null; })) || { pending: [], unquoted: [], complaints: [] };
+  const setuCount = su.pending.length + su.unquoted.length + su.complaints.length;
+  if (!leads.length && !orders.length && !experts.length && !setuCount) return;
 
   const e = mail.esc;
   const source = (u) => {
@@ -144,13 +150,26 @@ async function followUpDigest() {
     <a href="tel:${e(l.mobile)}">Call ${e(l.mobile)}</a> · <a href="${waLink(l.mobile)}">WhatsApp</a>${l.email ? ' · ' + e(l.email) : ''}
     ${l.message ? `<br><span style="font-size:14px">${e(String(l.message).slice(0, 300))}</span>` : ''}</li>`).join('');
   const orderRows = orders.map((o) => `<li style="margin-bottom:10px"><strong>${e(o.ref || '#' + o.id)}</strong> · ${e(o.name)} — ${e(o.service)} (${e(o.city || '')})<br>
-    <span style="font-size:13px;color:#9B1C1C">no expert yet, waiting ${ageText(o.created_at)}</span> · <a href="tel:${e(o.mobile)}">Call</a> · <a href="${waLink(o.mobile)}">WhatsApp</a></li>`).join('');
+    <span style="font-size:13px;color:#9B1C1C">not taken yet (assign an expert or handle it in-house), waiting ${ageText(o.created_at)}</span> · <a href="tel:${e(o.mobile)}">Call</a> · <a href="${waLink(o.mobile)}">WhatsApp</a></li>`).join('');
   const expertRows = experts.map((p) => `<li>${e(p.name)} · ${e(p.qualification || '')} · ${e(p.city || '')} <span style="font-size:13px;color:#7E786F">(applied ${ageText(p.created_at)} ago)</span></li>`).join('');
+
+  const day = 86400000;
+  const fmtDay = (t) => new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
+  const setuRows = [
+    ...su.pending.map((p) => `<li>Application: <strong>${e(p.business_name)}</strong> · ${e(p.city)}, ${e(p.state)} <span style="font-size:13px;color:#7E786F">(applied ${ageText(p.created_at)} ago)</span></li>`),
+    ...su.unquoted.map((r) => `<li>No quote yet: <strong>${e(r.ref)}</strong> · ${e(r.service_name)} in ${e(r.city || '')}${r.city ? ', ' : ''}${e(r.state)} · ${e(r.business_name)} <span style="font-size:13px;color:#9B1C1C">(waiting ${ageText(r.created_at)})</span></li>`),
+    ...su.complaints.map((c) => {
+      const t0 = new Date(c.created_at).getTime();
+      const due = c.ack_at ? `resolve by ${fmtDay(t0 + 30 * day)}` : `acknowledge by ${fmtDay(t0 + 2 * day)}`;
+      return `<li>Complaint <strong>${e(c.ticket)}</strong> from ${e(c.name)} <span style="font-size:13px;color:#9B1C1C">(${due})</span></li>`;
+    }),
+  ].join('');
 
   const parts = [];
   if (leads.length) parts.push(`${leads.length} enquir${leads.length === 1 ? 'y' : 'ies'}`);
   if (orders.length) parts.push(`${orders.length} order${orders.length === 1 ? '' : 's'} without an expert`);
   if (experts.length) parts.push(`${experts.length} expert${experts.length === 1 ? '' : 's'} awaiting approval`);
+  if (setuCount) parts.push(`${setuCount} Sthapna Setu item${setuCount === 1 ? '' : 's'}`);
 
   await mail.send({
     to: mail.alertTo(),
@@ -159,6 +178,7 @@ async function followUpDigest() {
       ${leads.length ? `<h2 style="font-size:17px;margin:0 0 8px">Clients waiting for a call back</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">Call them, then mark each one contacted in the admin panel so it drops off this list.</p><ul style="padding-left:18px">${leadRows}</ul>` : ''}
       ${orders.length ? `<h2 style="font-size:17px;margin:18px 0 8px">Orders with no expert</h2><ul style="padding-left:18px">${orderRows}</ul>` : ''}
       ${experts.length ? `<h2 style="font-size:17px;margin:18px 0 8px">Experts awaiting approval</h2><p style="font-size:14px;color:#7E786F;margin:0 0 10px">The sign-up email promised a decision within two working days. Orders can only be routed to approved experts.</p><ul style="padding-left:18px">${expertRows}</ul>` : ''}
+      ${setuCount ? `<h2 style="font-size:17px;margin:18px 0 8px">Sthapna Setu</h2><ul style="padding-left:18px">${setuRows}</ul>` : ''}
       <p><a href="${SITE}/admin">Open admin panel</a></p>`),
   });
 }

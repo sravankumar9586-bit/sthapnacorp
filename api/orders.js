@@ -1,5 +1,6 @@
 // Placing orders (public) and running them (admin).
-const { query } = require('./_lib/db');
+const { query, hasV2 } = require('./_lib/db');
+const P = require('./_lib/progress');
 const mail = require('./_lib/mail');
 const { isAdmin } = require('./_lib/auth');
 const M = require('./_lib/market');
@@ -7,6 +8,16 @@ const CU = require('./_lib/customer');
 const C = require('../assets/catalogue.js');
 
 const e = mail.esc;
+
+// Expected completion date: a real date from today up to two years ahead (India time).
+function cleanEta(v) {
+  const s = String(v || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(s) || isNaN(Date.parse(s))) return null;
+  const today = new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const max = new Date(Date.now() + 730 * 86400000).toISOString().slice(0, 10);
+  return s >= today && s <= max ? s : null;
+}
+function niceDate(s) { return new Date(s + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }); }
 
 module.exports = async function (req, res) {
   try {
@@ -32,7 +43,7 @@ module.exports = async function (req, res) {
       if (!o.name) return res.status(400).json({ error: 'Please enter your name.' });
       if (o.mobile.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Please enter a 10-digit mobile number.' });
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.email)) return res.status(400).json({ error: 'Please enter your email so we can send request updates.' });
-      if (!o.city) return res.status(400).json({ error: 'Please enter your city.' });
+      if (!o.city) o.city = 'Not specified';
 
       let row, newSession = false;
       try {
@@ -107,14 +118,25 @@ module.exports = async function (req, res) {
         return res.status(200).json({ events: ev.rows, messages: msgs.rows, files: files.rows });
       }
       const r = await query(
-        `SELECT o.id, o.created_at, o.ref, o.token, o.service, o.category, o.details, o.city, o.name, o.mobile, o.email, o.company, o.page, o.utm,
-                o.status, o.provider_id, o.assigned_at, o.accepted_at, o.completed_at, o.quote_amount, o.admin_notes, o.payment_status, o.paid_at,
-                o.payment_ref, o.commission_pct, o.payout_status, o.payout_at, o.rating, o.review, p.name AS provider_name,
+        `SELECT o.*, p.name AS provider_name,
                 (SELECT COUNT(*)::int FROM order_messages m WHERE m.order_id = o.id) AS message_count
          FROM orders o LEFT JOIN providers p ON p.id = o.provider_id ORDER BY o.created_at DESC LIMIT 500`
       );
       for (const o of r.rows) if (['new', 'unassigned'].includes(o.status)) o.suggested = await M.suggestExperts(o, 3).catch(() => []);
-      return res.status(200).json(r.rows.map((o) => Object.assign(o, { money: M.payout(o) })));
+      // Orders SthapnaCorp handles itself carry what admin needs to run them: steps, documents, expected date.
+      const mine = r.rows.filter((o) => M.inHouse(o));
+      const v2 = mine.length ? await hasV2() : false;
+      const byOrder = {};
+      if (v2) {
+        const f = await query('SELECT order_id, doc_key, uploaded_by FROM order_files WHERE order_id = ANY($1) AND doc_key IS NOT NULL', [mine.map((o) => o.id)]);
+        f.rows.forEach((x) => { (byOrder[x.order_id] = byOrder[x.order_id] || []).push(x); });
+      }
+      return res.status(200).json(r.rows.map((o) => {
+        const ih = M.inHouse(o);
+        const out = Object.assign(o, { money: M.payout(o), in_house: ih, eta: P.isoDate(o.eta) });
+        if (ih) out.work = { tracking: v2, steps: P.steps(o), milestone: o.milestone || null, checklist: P.checklist(o, byOrder[o.id] || []) };
+        return out;
+      }));
     }
 
     if (req.method === 'POST') {
@@ -166,6 +188,67 @@ module.exports = async function (req, res) {
         }
         return res.status(200).json({ ok: true });
       }
+      // ── SthapnaCorp handles the order itself (no expert): take it, quote, post steps, finish ──
+      if (b.action === 'take') {
+        if (!['new', 'unassigned', 'assigned'].includes(o.status)) return res.status(400).json({ error: 'This order is already being handled.' });
+        const next = o.quote_amount != null ? 'quoted' : 'accepted';
+        await query("UPDATE orders SET provider_id = NULL, status = $1, accepted_at = NOW(), assigned_at = NULL, commission_pct = 0 WHERE id = $2", [next, id]);
+        const t = Object.assign({}, o, { provider_id: null, status: next, commission_pct: 0 });
+        await M.addEvent(id, 'admin', 'status', next === 'quoted'
+          ? `The ${M.IN_HOUSE_NAME} is handling your request. Pay ${M.rupees(M.payout(t).total)} to start.`
+          : `The ${M.IN_HOUSE_NAME} is handling your request and will share a quote here shortly.`);
+        await M.clientEmail(t, `Request ${o.ref}: we are on it`, 'We are handling your request', `
+          <p>Hi ${e(M.firstName(o.name))}, the ${M.IN_HOUSE_NAME} is handling your <strong>${e(o.service)}</strong> directly.</p>
+          <p>${next === 'quoted' ? `Pay ${M.rupees(M.payout(t).total)} on your request page and work starts right away.` : 'We will review your requirement and send a quote on your request page. You can message us there and share documents.'}</p>`);
+        return res.status(200).json({ ok: true });
+      }
+      if (['ih_quote', 'ih_update', 'ih_doc'].includes(b.action) && !M.inHouse(o)) return res.status(400).json({ error: 'Take this order in-house first.' });
+      if (b.action === 'ih_quote') {
+        if (o.payment_status === 'paid') return res.status(400).json({ error: 'The customer has already paid; the price cannot change.' });
+        if (!['accepted', 'quoted', 'approved'].includes(o.status)) return res.status(400).json({ error: 'You cannot quote on this order now.' });
+        const amount = Math.round(Number(b.amount));
+        if (!(amount > 0 && amount < 100000000)) return res.status(400).json({ error: 'Enter the total fee in rupees.' });
+        const note = M.clean(b.note, 1500);
+        await query("UPDATE orders SET quote_amount = $1, quote_note = $2, status = 'quoted' WHERE id = $3", [amount, note || null, id]);
+        const qEta = cleanEta(b.eta);
+        if (qEta && (await hasV2())) await query('UPDATE orders SET eta = $1 WHERE id = $2', [qEta, id]);
+        await M.addEvent(id, 'admin', 'quote', `Quote: ${M.rupees(amount)}${note ? ' — ' + note : ''}`);
+        await M.clientEmail(o, `Quote for request ${o.ref}: ${M.rupees(amount)}`, 'Your quote is ready', `
+          <p>Hi ${e(M.firstName(o.name))}, your quote for <strong>${e(o.service)}</strong> is <strong>${M.rupees(amount)}</strong>.</p>
+          ${note ? `<p style="background:#F2EEE6;padding:12px;border-radius:6px;white-space:pre-wrap">${e(note)}</p>` : ''}
+          ${qEta ? `<p>Expected completion: ${niceDate(qEta)}.</p>` : ''}
+          <p>Accept and pay on your request page, or ask us a question there first.</p>`);
+        return res.status(200).json({ ok: true });
+      }
+      if (b.action === 'ih_doc') {
+        if (!(await hasV2())) return res.status(503).json({ error: 'The document checklist is not available yet.' });
+        const next = P.cleanDocsStatus(o, String(b.key || ''), String(b.state || ''));
+        if (!next) return res.status(400).json({ error: 'Unknown document.' });
+        await query('UPDATE orders SET docs_status = $1 WHERE id = $2', [next, id]);
+        return res.status(200).json({ ok: true });
+      }
+      if (b.action === 'ih_update') {
+        const status = ['in_progress', 'completed'].includes(b.status) ? b.status : o.status;
+        const message = M.clean(b.message, 1000);
+        const v2 = await hasV2();
+        const step = v2 && b.milestone ? P.steps(o).find((x) => x.k === String(b.milestone)) : null;
+        const newMilestone = step && step.k !== o.milestone ? step : null;
+        const eta = v2 ? cleanEta(b.eta) : null;
+        const newEta = eta && eta !== P.isoDate(o.eta) ? eta : null;
+        if (status !== o.status && o.payment_status !== 'paid') return res.status(400).json({ error: 'Mark the payment received before starting or completing the work.' });
+        if (status === o.status && !message && !newMilestone && !newEta) return res.status(400).json({ error: 'Nothing to update.' });
+        await query(`UPDATE orders SET status = $1, completed_at = CASE WHEN $1 = 'completed' THEN COALESCE(completed_at, NOW()) ELSE completed_at END WHERE id = $2`, [status, id]);
+        if (newMilestone || newEta) await query('UPDATE orders SET milestone = COALESCE($1, milestone), eta = COALESCE($2::date, eta) WHERE id = $3', [newMilestone ? newMilestone.k : null, newEta, id]);
+        const label = status !== o.status ? M.STATUS_LABEL[status] : '';
+        const lines = [label, newMilestone ? 'Step done: ' + newMilestone.label : '', newEta ? 'Expected completion: ' + niceDate(newEta) : '', message].filter(Boolean);
+        await M.addEvent(id, 'admin', 'update', lines.join(' · '));
+        const head = label || (newMilestone ? newMilestone.label : '') || 'Update on your request';
+        await M.clientEmail(o, `Request ${o.ref}: ${head}`, label || 'Update on your request', `
+          <p>Hi ${e(M.firstName(o.name))}, there is an update on your <strong>${e(o.service)}</strong>:</p>
+          <p style="background:#E8EDF5;padding:12px;border-radius:6px">${lines.map((x, i) => (i === 0 ? '<strong>' + e(x) + '</strong>' : e(x))).join('<br>')}</p>
+          ${status === 'completed' ? '<p>Thank you for using SthapnaCorp. Your final documents and payment receipt are on your request page. Please rate the service there; it takes ten seconds.</p><p>Happy with the service? A short Google review helps other businesses find us: <a href="https://g.page/r/CeqE5ELs1IReEBM/review">Review SthapnaCorp on Google</a></p>' : ''}`);
+        return res.status(200).json({ ok: true });
+      }
       if (b.action === 'cancel') {
         await query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [id]);
         await M.addEvent(id, 'admin', 'status', M.clean(b.message, 500) || 'Order cancelled');
@@ -191,6 +274,7 @@ module.exports = async function (req, res) {
       }
       if (b.action === 'payout') {
         if (o.status !== 'completed' || o.payment_status !== 'paid') return res.status(400).json({ error: 'Pay out only completed, paid orders.' });
+        if (M.inHouse(o)) return res.status(400).json({ error: 'This order was handled in-house; there is no expert to pay.' });
         await query("UPDATE orders SET payout_status = 'paid', payout_at = NOW() WHERE id = $1", [id]);
         await M.addEvent(id, 'admin', 'payout', `Expert paid ${M.rupees(M.payout(o).expert_earning)}`, false);
         return res.status(200).json({ ok: true });

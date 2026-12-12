@@ -17,7 +17,7 @@ function summary(o, files) {
   const nx = P.next(o, list);
   const docsDue = ['paid', 'in_progress'].includes(o.status) && list.missing > 0;
   return { id: o.id, ref: o.ref, token: o.token, service: o.service, created_at: o.created_at, status: o.status,
-    status_label: M.STATUS_LABEL[o.status] || o.status, step: RANK[o.status], price: o.quote_amount == null ? null : M.payout(o).total, payment_status: o.payment_status,
+    status_label: (M.inHouse(o) && o.status === 'accepted' ? 'Preparing your quote' : M.STATUS_LABEL[o.status]) || o.status, step: RANK[o.status], price: o.quote_amount == null ? null : M.payout(o).total, payment_status: o.payment_status,
     needs_action: (o.status === 'quoted') || (o.status === 'completed' && o.rating == null) || docsDue,
     next: nx && nx.who === 'you' ? nx.title : null, milestone_label: P.milestoneLabel(o), eta: P.isoDate(o.eta) };
 }
@@ -28,7 +28,7 @@ async function detail(o) {
     query('SELECT at, message FROM order_events WHERE order_id = $1 AND public = TRUE ORDER BY at, id', [o.id]),
     query('SELECT id, at, sender, body FROM order_messages WHERE order_id = $1 ORDER BY at, id', [o.id]),
     query(`SELECT ${FILE_COLS(v2)} FROM order_files WHERE order_id = $1 ORDER BY at`, [o.id]),
-    M.WORKING.concat('completed').includes(o.status) ? M.expertCard(o.provider_id) : null,
+    M.inHouse(o) ? { name: M.IN_HOUSE_NAME, in_house: true } : M.WORKING.concat('completed').includes(o.status) ? M.expertCard(o.provider_id) : null,
   ]);
   const pay = M.payments();
   const unpaid = o.payment_status !== 'paid';
@@ -37,7 +37,7 @@ async function detail(o) {
     checklist: o.status === 'cancelled' ? null : list, steps: P.steps(o), milestone: o.milestone || null,
     next_step: P.next(o, list), paid_at: o.paid_at,
     details: o.details, city: o.city, company: o.company, quote_note: o.quote_note, rating: o.rating, review: o.review,
-    charges: o.quote_amount == null ? null : (({ price, platform_fee, total }) => ({ expert_fee: price, platform_fee, total }))(M.payout(o)),
+    charges: o.quote_amount == null ? null : (({ price, platform_fee, total, in_house }) => ({ expert_fee: price, platform_fee, total, in_house: !!in_house }))(M.payout(o)),
     expert, events: ev.rows, messages: msgs.rows, files: files.rows, support_phone: M.SUPPORT_PHONE,
     payments: pay,
     can: {
@@ -93,7 +93,7 @@ function receiptHtml(o) {
 <div style="text-align:right"><h1>Payment receipt</h1><div class="muted">Request ${e(o.ref || '')}${paid ? '<br>Paid on ' + paid : ''}</div></div></div>
 <div class="grid"><div><div class="muted">Received from</div><strong>${e(o.name)}</strong>${o.company ? '<br>' + e(o.company) : ''}</div>
 <div><div class="muted">For</div><strong>${e(o.service)}</strong></div></div>
-<table>${row("Expert's professional fee", M.rupees(m.price))}${row('SthapnaCorp platform fee', M.rupees(m.platform_fee))}
+<table>${m.in_house ? row('Professional fee', M.rupees(m.price)) : row("Expert's professional fee", M.rupees(m.price)) + row('SthapnaCorp platform fee', M.rupees(m.platform_fee))}
 <tr class="total"><td>Total received</td><td class="r">${M.rupees(m.total)}</td></tr></table>
 ${o.payment_ref ? `<p class="muted">Payment reference: ${e(o.payment_ref)}</p>` : ''}
 <p class="muted">This receipt confirms the payment received for the request above. It is not a tax invoice. Government fees charged at actuals, if any, are not included.</p>

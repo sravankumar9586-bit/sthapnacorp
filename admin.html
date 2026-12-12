@@ -124,6 +124,43 @@ tbody tr:last-child td{border-bottom:none}
 .health.bad{background:var(--redlight);color:var(--red);border:1px solid #E8B4B4}
 .lead-msg{max-width:320px;font-size:13px;color:var(--ink2);white-space:pre-wrap}
 .modal-footer{padding:16px 28px;border-top:1px solid var(--cream3);display:flex;align-items:center;justify-content:space-between;background:var(--cream2);border-radius:0 0 var(--r-xl) var(--r-xl)}
+/* TODAY */
+.today-group{background:var(--white);border:1px solid var(--cream3);border-radius:var(--r-xl);padding:16px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.today-group h3{font-size:16px;color:var(--navy);margin-bottom:8px}
+.today-item{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--cream3);font-size:14px}
+.today-item:first-of-type{border-top:0}
+.today-item .when{font-size:12px;color:var(--ink3)}.today-item .late{color:var(--red);font-weight:600}
+.today-acts{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.today-empty{background:var(--greenlight);color:var(--green);border:1px solid #A8D5B8;border-radius:var(--r-lg);padding:16px 18px;font-size:15px}
+.work-box{border:1px solid var(--cream3);border-radius:var(--r-lg);padding:14px;margin-bottom:14px}
+.work-box h4{margin-bottom:8px;color:var(--navy)}
+.work-box .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
+.work-box label{font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
+.remember{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);margin:-4px 0 14px}
+/* PHONE */
+@media (max-width:760px){
+  .admin-nav{padding:8px 12px;height:auto;flex-wrap:wrap;gap:8px}
+  .admin-nav-badge,#last-refresh,.nav-export{display:none!important}
+  .admin-nav-right{gap:6px}
+  .admin-body{padding:14px}
+  .admin-header{flex-direction:column;align-items:flex-start;gap:10px}
+  .admin-header h1{font-size:22px!important}
+  .admin-stats{grid-template-columns:repeat(2,1fr)!important;gap:10px}
+  .stat-card{padding:12px}.stat-num{font-size:22px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .tab{padding:8px 12px;font-size:14px;white-space:nowrap}
+  .table-wrap{border-radius:var(--r-lg)}
+  table{font-size:13px}th,td{padding:8px 10px}
+  .search-input{width:100%}
+  .modal-overlay{padding:0}
+  .modal{border-radius:0;min-height:100vh;max-width:none}
+  .modal-header{border-radius:0;padding:14px 16px}
+  .modal-body{padding:16px}
+  .modal-footer{flex-direction:column;align-items:stretch;gap:10px;border-radius:0}
+  .detail-grid{grid-template-columns:1fr}.detail-row:nth-child(odd){padding-right:0}
+  .today-item{flex-direction:column}
+  .btn-sm{padding:8px 12px}
+}
 </style>
 </head>
 <body>
@@ -142,6 +179,7 @@ tbody tr:last-child td{border-bottom:none}
       <input class="form-input" type="password" id="admin-pass" placeholder="Enter admin password"
         onkeydown="if(event.key==='Enter')doLogin()">
     </div>
+    <label class="remember"><input type="checkbox" id="admin-remember" checked> Keep me signed in on this device for 30 days</label>
     <button class="btn btn-navy" style="width:100%;justify-content:center;padding:13px;font-size:15px" onclick="doLogin()">
       Sign in →
     </button>
@@ -160,7 +198,7 @@ tbody tr:last-child td{border-bottom:none}
     <div class="admin-nav-right">
       <span style="font-size:13px;color:rgba(255,255,255,0.6)" id="last-refresh"></span>
       <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" onclick="refreshAll()">↺ Refresh</button>
-      <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" onclick="exportCSV()">⬇ Export CSV</button>
+      <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" class="nav-export" onclick="exportCSV()">⬇ Export CSV</button>
       <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" onclick="doLogout()">Sign out</button>
     </div>
   </nav>
@@ -168,7 +206,8 @@ tbody tr:last-child td{border-bottom:none}
   <div class="admin-body">
     <div id="health-box" class="health" hidden></div>
     <div class="tabs">
-      <button class="tab on" data-tab="orders" onclick="showTab('orders')">Orders <span id="order-attn-count"></span></button>
+      <button class="tab on" data-tab="today" onclick="showTab('today')">Today <span id="today-count"></span></button>
+      <button class="tab" data-tab="orders" onclick="showTab('orders')">Orders <span id="order-attn-count"></span></button>
       <button class="tab" data-tab="pros" onclick="showTab('pros')">Professionals <span id="pro-pending-count"></span></button>
       <button class="tab" data-tab="menu" onclick="showTab('menu')">Services &amp; prices</button>
       <button class="tab" data-tab="apps" onclick="showTab('apps')">Incorporation applications</button>
@@ -177,7 +216,18 @@ tbody tr:last-child td{border-bottom:none}
       <button class="tab" data-tab="dues" onclick="showTab('dues')">Due dates &amp; extensions <span id="watch-new-count"></span></button>
       <button class="tab" data-tab="setu" onclick="showTab('setu')">Sthapna Setu</button>
     </div>
-    <div id="tab-orders">
+    <div id="tab-today">
+      <div class="admin-header">
+        <div>
+          <h1 style="font-size:26px;color:var(--navy)">Today</h1>
+          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Everything that is waiting on you, oldest first: clients to call back, orders to start or move on, your in-house work, and Sthapna Setu applications, quotes and complaints.</p>
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="loadToday()">↺ Refresh</button>
+      </div>
+      <div id="today-body"><p style="color:var(--ink3)">Loading…</p></div>
+    </div>
+
+    <div id="tab-orders" hidden>
       <div class="admin-header">
         <div>
           <h1 style="font-size:26px;color:var(--navy)">Orders</h1>
@@ -429,24 +479,35 @@ let allApps = [];
 let currentAppId = null;
 
 // ── AUTH ──
+function enterAdmin(health){
+  showHealth(health);
+  document.getElementById('login-err').style.display='none';
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('admin-screen').style.display='block';
+  loadApplications().catch(e=>{ const es=document.getElementById('empty-state'); es.style.display='block'; es.querySelector('p').textContent='Could not load applications: '+e.message; });
+  loadLeads().catch(()=>{});
+  loadPros().then(loadOrders).catch(e=>alert('Could not load orders: '+e.message));
+  loadToday().catch(()=>{});
+}
+// Signed in on this device before? Open straight away.
+(async function(){
+  try {
+    const r = await fetch('/api/status', {headers:{'x-admin-session':'1'}});
+    if(r.status===200) enterAdmin(await r.json());
+  } catch(e){}
+})();
 async function doLogin(){
   ADMIN_PASS = document.getElementById('admin-pass').value;
   const err = document.getElementById('login-err');
   let status = 0, health = null;
   try {
-    const r = await fetch('/api/status', {headers:{'x-admin-password':ADMIN_PASS}});
+    const r = await fetch('/api/status', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1','x-admin-remember':document.getElementById('admin-remember').checked?'1':'0'}});
     status = r.status;
     if(status===200) health = await r.json();
   }
   catch(e){ err.textContent = 'Could not reach the server: ' + e.message; err.style.display='block'; return; }
   if(status===200){
-    showHealth(health);
-    err.style.display='none';
-    document.getElementById('login-screen').style.display='none';
-    document.getElementById('admin-screen').style.display='block';
-    loadApplications().catch(e=>{ const es=document.getElementById('empty-state'); es.style.display='block'; es.querySelector('p').textContent='Could not load applications: '+e.message; });
-    loadLeads().catch(()=>{});
-    loadPros().then(loadOrders).catch(e=>alert('Could not load orders: '+e.message));
+    enterAdmin(health);
   } else if(status!==401){
     err.textContent = 'Server error (HTTP '+status+'). Check ADMIN_PASSWORD in Vercel.';
     err.style.display='block';
@@ -460,6 +521,7 @@ async function doLogin(){
 }
 function doLogout(){
   ADMIN_PASS = '';
+  fetch('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})}).catch(()=>{});
   document.getElementById('admin-screen').style.display='none';
   document.getElementById('login-screen').style.display='flex';
   document.getElementById('admin-pass').value='';
@@ -468,7 +530,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
 
 // ── LOAD DATA ──
 async function loadApplications(){
-  const resp = await fetch('/api/applications', { headers: {'x-admin-password': ADMIN_PASS} });
+  const resp = await fetch('/api/applications', { headers: {'x-admin-password':ADMIN_PASS,'x-admin-session':'1'} });
   if(resp.status===401) return false;
   if(!resp.ok) throw new Error('HTTP '+resp.status);
   allApps = await resp.json();
@@ -480,7 +542,7 @@ async function loadApplications(){
 }
 async function refreshAll(){
   try {
-    fetch('/api/status',{headers:{'x-admin-password':ADMIN_PASS}}).then(r=>r.ok?r.json():null).then(showHealth).catch(()=>{});
+    fetch('/api/status',{headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}}).then(r=>r.ok?r.json():null).then(showHealth).catch(()=>{});
     if(!(await loadApplications())) return doLogout();
     await loadLeads();
     await loadPros(); await loadOrders();
@@ -644,7 +706,7 @@ async function updateStatus(val){
   try {
     await fetch('/api/applications?id='+currentAppId, {
       method: 'PATCH',
-      headers: {'Content-Type':'application/json','x-admin-password':ADMIN_PASS},
+      headers: {'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'},
       body: JSON.stringify({filing_status: val})
     });
     const idx=allApps.findIndex(a=>a.id===currentAppId);
@@ -659,7 +721,7 @@ async function saveNotes(){
   try {
     await fetch('/api/applications?id='+currentAppId, {
       method: 'PATCH',
-      headers: {'Content-Type':'application/json','x-admin-password':ADMIN_PASS},
+      headers: {'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'},
       body: JSON.stringify({admin_notes: notes})
     });
     const idx=allApps.findIndex(a=>a.id===currentAppId);
@@ -674,7 +736,7 @@ async function deleteApplication(){
   try {
     await fetch('/api/applications?id='+currentAppId, {
       method: 'DELETE',
-      headers: {'x-admin-password': ADMIN_PASS}
+      headers: {'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}
     });
     allApps=allApps.filter(a=>a.id!==currentAppId);
     closeModal();renderTable(allApps);updateStats(allApps);
@@ -715,10 +777,107 @@ function showHealth(h){
   box.hidden=false;
 }
 
+// ── TODAY: everything waiting on the owner, from enquiries, orders and Sthapna Setu ──
+function ago(t){ const m=Math.max(0,Math.round((Date.now()-new Date(t).getTime())/60000)); if(m<60) return m+' min'; const h=Math.round(m/60); if(h<48) return h+' hour'+(h===1?'':'s'); const d=Math.round(h/24); return d+' day'+(d===1?'':'s'); }
+async function loadToday(){
+  const box=document.getElementById('today-body');
+  const [leads, orders, setu] = await Promise.all([
+    fetch('/api/leads',{headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}}).then(r=>r.ok?r.json():[]).catch(()=>[]),
+    adminApi('/api/orders').catch(()=>[]),
+    adminApi('/api/services?setu=1&action=admin').catch(()=>null),
+  ]);
+  const groups=[];
+  const item=(text, when, acts, late)=>`<div class="today-item"><div>${text}${when?`<div class="when${late?' late':''}">${when}</div>`:''}</div><div class="today-acts">${acts||''}</div></div>`;
+  const go=(tab,label)=>`<button class="btn btn-ghost btn-sm" onclick="showTab('${tab}')">${label}</button>`;
+  const contact=m=>`<a class="btn btn-ghost btn-sm" href="tel:${esc(m)}">Call</a><a class="btn btn-ghost btn-sm" href="${esc(waLink(m))}" target="_blank" rel="noopener">WhatsApp</a>`;
+  const oldest=(a,k)=>a.slice().sort((x,y)=>new Date(x[k||'created_at'])-new Date(y[k||'created_at']));
+
+  const newLeads=oldest((leads||[]).filter(l=>l.status==='new'));
+  if(newLeads.length) groups.push(['Clients to call back', newLeads.map(l=>item(`<strong>${esc(l.name)}</strong>${l.company?' · '+esc(l.company):''} — ${esc(l.service||'General enquiry')}${l.message?`<div style="font-size:13px;color:var(--ink2)">${esc(String(l.message).slice(0,160))}</div>`:''}`, 'waiting '+ago(l.created_at), contact(l.mobile)+go('leads','Mark contacted'), true))]);
+
+  const os=orders||[];
+  const start=oldest(os.filter(o=>['new','unassigned'].includes(o.status)));
+  if(start.length) groups.push(['Orders to start', start.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${esc(o.service)} for ${esc(o.name)}`, 'received '+ago(o.created_at)+' ago · choose an expert or handle it in-house', go('orders','Open order'), true))]);
+  const collect=oldest(os.filter(o=>o.status==='approved'));
+  if(collect.length) groups.push(['Payments to collect', collect.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${esc(o.name)} accepted ${inr(o.money.total)} for ${esc(o.service)}`, 'send a payment link, then press Mark paid', contact(o.mobile)+go('orders','Open order'), true))]);
+  const mine=oldest(os.filter(o=>o.in_house && !['completed','cancelled'].includes(o.status)));
+  if(mine.length) groups.push(['Your in-house work', mine.map(o=>{
+    const w=o.work||{}, cl=w.checklist||{missing:0};
+    const what = o.status==='accepted'?'send the quote':o.status==='quoted'?'waiting for the client to pay':(o.status==='paid'||o.status==='in_progress')?(cl.missing?cl.missing+' document'+(cl.missing>1?'s':'')+' still to come from the client':'post the next step'):'';
+    return item(`<strong>${esc(o.ref)}</strong> · ${esc(o.service)} for ${esc(o.name)}`, what+(o.eta?' · expected '+dmy(o.eta):''), `<button class="btn btn-navy btn-sm" onclick="openWork(${Number(o.id)})">Work on it</button>`, o.status==='accepted');
+  }))]);
+  const payouts=os.filter(o=>o.status==='completed'&&o.payment_status==='paid'&&!o.in_house&&o.payout_status!=='paid');
+  if(payouts.length) groups.push(['Experts to pay', payouts.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${inr(o.money.expert_earning)} to ${esc(o.provider_name||'expert')}`, 'completed '+ago(o.completed_at||o.created_at)+' ago', go('orders','Open order')))]);
+
+  if(setu && !setu.demo){
+    const day=86400000, rows=[];
+    setu.providers.filter(p=>p.status==='pending').forEach(p=>rows.push(item(`Application: <strong>${esc(p.business_name)}</strong> · ${esc(p.city)}, ${esc(p.state)}`, 'applied '+ago(p.created_at)+' ago · run the checks', go('setu','Open'))));
+    setu.requests.filter(r=>r.status==='new' && Date.now()-new Date(r.created_at).getTime()>day).forEach(r=>rows.push(item(`No quote yet: <strong>${esc(r.ref)}</strong> · ${esc(setuSvcName(setu,r.service))} · ${esc(r.business_name)}`, 'waiting '+ago(r.created_at)+' · nudge the provider', go('setu','Open'), true)));
+    setu.complaints.filter(c=>c.status==='open').forEach(c=>{ const t0=new Date(c.created_at).getTime(); const due=c.ack_at?t0+30*day:t0+2*day;
+      rows.push(item(`Complaint <strong>${esc(c.ticket)}</strong> from ${esc(c.name)}`, (c.ack_at?'resolve by ':'acknowledge by ')+new Date(due).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}), go('setu','Open'), !c.ack_at||Date.now()>due)); });
+    if(rows.length) groups.push(['Sthapna Setu', rows]);
+  }
+  const n=groups.reduce((a,g)=>a+g[1].length,0);
+  document.getElementById('today-count').textContent = n?'('+n+')':'';
+  box.innerHTML = n ? groups.map(g=>`<div class="today-group"><h3>${g[0]} (${g[1].length})</h3>${g[1].join('')}</div>`).join('') : '<div class="today-empty">✓ Nothing is waiting on you right now.</div>';
+}
+function setuSvcName(setu,k){ const s=(setu.services||[]).find(x=>x[0]===k); return s?s[1]:k; }
+
+// ── IN-HOUSE WORK: SthapnaCorp handles an order itself, with no expert ──
+async function takeInHouse(id){
+  if(!confirm('Handle this order yourself as the SthapnaCorp team? The client sees "SthapnaCorp team", with no name or qualification.')) return;
+  try { await adminApi('/api/orders','POST',{action:'take', order_id:id}); await loadOrders(); loadToday().catch(()=>{}); openWork(id); } catch(e){ alert(e.message); loadOrders(); }
+}
+async function openWork(id){
+  if(!allOrders.find(x=>x.id===id)) await loadOrders();
+  const o = allOrders.find(x=>x.id===id); if(!o) return;
+  const w = o.work||{steps:[],checklist:{items:[]}};
+  const unpaid = o.payment_status!=='paid';
+  const today = new Date(Date.now()+5.5*3600000).toISOString().slice(0,10);
+  const quote = unpaid && ['accepted','quoted','approved'].includes(o.status) ? `<div class="work-box"><h4>${o.quote_amount!=null?'Change the quote':'Send the quote'}</h4>
+    <div class="row"><label>Total fee (₹)<input class="status-select" id="w-amt" type="number" min="1" value="${o.quote_amount!=null?Number(o.quote_amount):''}" style="width:140px"></label>
+    ${w.tracking?`<label>Expected completion<input class="status-select" id="w-qeta" type="date" min="${today}" value="${o.eta||''}"></label>`:''}</div>
+    <label>Note for the client (scope, government fees at actuals)<textarea class="notes-area" id="w-note" style="min-height:60px">${esc(o.quote_note||'')}</textarea></label>
+    <button class="btn btn-navy btn-sm" style="margin-top:8px" onclick="workQuote(${Number(id)})">Send quote to client</button>
+    <p style="font-size:12px;color:var(--ink3);margin-top:6px">The client sees one SthapnaCorp fee, with no separate platform fee.</p></div>` : '';
+  const pay = unpaid && o.quote_amount!=null && !['cancelled'].includes(o.status) ? `<div class="work-box"><h4>Payment</h4><p style="font-size:14px">${inr(o.money.total)} · ${o.status==='approved'?'client accepted, collect payment':'waiting for the client'}</p><button class="btn btn-ghost btn-sm" onclick="markPaid(${Number(id)}).then(()=>openWork(${Number(id)}))">Mark paid</button></div>` : '';
+  const steps = (w.steps||[]).map(x=>`<option value="${esc(x.k)}" ${x.k===w.milestone?'selected':''}>${esc(x.label)}</option>`).join('');
+  const update = !['cancelled','completed'].includes(o.status) ? `<div class="work-box"><h4>Post an update</h4>
+    ${unpaid?'<p style="font-size:13px;color:var(--ink3);margin-bottom:8px">You can start or complete the work once the payment is marked received. Messages and dates can go any time.</p>':''}
+    <div class="row">
+      <label>Status<select class="status-select" id="w-status"><option value="">No change</option>${o.status!=='in_progress'?'<option value="in_progress">Work in progress</option>':''}<option value="completed">Completed</option></select></label>
+      ${w.tracking&&steps?`<label>Step done<select class="status-select" id="w-step"><option value="">No change</option>${steps}</select></label>`:''}
+      ${w.tracking?`<label>Expected completion<input class="status-select" id="w-eta" type="date" min="${today}" value="${o.eta||''}"></label>`:''}
+    </div>
+    <label>Message to the client (optional)<textarea class="notes-area" id="w-msg" style="min-height:60px"></textarea></label>
+    <button class="btn btn-navy btn-sm" style="margin-top:8px" onclick="workUpdate(${Number(id)})">Post update</button>
+    <p style="font-size:12px;color:var(--ink3);margin-top:6px">Upload final documents (certificates, filed forms) from 💬 Chat &amp; files, ticking "Final document for the customer".</p></div>` : '';
+  const docs = w.tracking && (w.checklist.items||[]).length ? `<div class="work-box"><h4>Documents from the client (${w.checklist.done}/${w.checklist.total})</h4>${w.checklist.items.map(d=>`<div class="row" style="justify-content:space-between"><span style="font-size:14px">${esc(d.label)}${d.files?` <span style="font-size:12px;color:var(--green)">· ${d.files} uploaded</span>`:''}</span>
+    <select class="status-select" onchange="workDoc(${Number(id)},'${esc(d.k)}',this.value)"><option value="missing" ${d.state==='missing'||d.state==='uploaded'?'selected':''}>${d.state==='uploaded'?'Uploaded, to check':'Still needed'}</option><option value="received" ${d.state==='received'?'selected':''}>Received and checked</option><option value="na" ${d.state==='na'?'selected':''}>Not needed</option></select></div>`).join('')}</div>` : '';
+  document.getElementById('modal-company-name').textContent = (o.ref||'')+' · '+o.service;
+  document.getElementById('modal-app-date').textContent = o.name+' · '+(ORDER_STATUS[o.status]||o.status)+' · handled in-house';
+  document.getElementById('modal-body').innerHTML = quote + pay + update + docs +
+    `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="openChat(${Number(id)})">💬 Chat &amp; files</button><a class="btn btn-ghost btn-sm" href="/my?t=${esc(o.token)}" target="_blank" rel="noopener">See the client's page</a></div>`;
+  document.getElementById('modal-overlay').classList.add('open');
+  document.querySelector('.modal-footer').style.display='none';
+}
+async function workQuote(id){
+  const eta=document.getElementById('w-qeta');
+  try { await adminApi('/api/orders','POST',{action:'ih_quote', order_id:id, amount:document.getElementById('w-amt').value, note:document.getElementById('w-note').value, eta:eta?eta.value:''}); await loadOrders(); openWork(id); loadToday().catch(()=>{}); } catch(e){ alert(e.message); }
+}
+async function workUpdate(id){
+  const g=k=>{ const el=document.getElementById(k); return el?el.value:''; };
+  try { await adminApi('/api/orders','POST',{action:'ih_update', order_id:id, status:g('w-status'), milestone:g('w-step'), eta:g('w-eta'), message:g('w-msg')}); await loadOrders(); openWork(id); loadToday().catch(()=>{}); } catch(e){ alert(e.message); }
+}
+async function workDoc(id,key,state){
+  try { await adminApi('/api/orders','POST',{action:'ih_doc', order_id:id, key, state}); await loadOrders(); openWork(id); } catch(e){ alert(e.message); }
+}
+
 // ── TABS ──
 function showTab(t){
-  ['orders','pros','menu','apps','leads','subs','dues','setu'].forEach(k=>{ document.getElementById('tab-'+k).hidden = k!==t; });
+  ['today','orders','pros','menu','apps','leads','subs','dues','setu'].forEach(k=>{ document.getElementById('tab-'+k).hidden = k!==t; });
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
+  if(t==='today') loadToday().catch(e=>alert('Could not load Today: '+e.message));
   if(t==='leads') loadLeads().catch(e=>alert('Could not load enquiries: '+e.message));
   if(t==='subs') loadSubs().catch(e=>alert('Could not load subscribers: '+e.message));
   if(t==='orders') loadOrders().catch(e=>alert('Could not load orders: '+e.message));
@@ -750,7 +909,7 @@ async function leadToOrder(id){
 }
 async function loadLeads(){
   await loadServiceOptions().catch(()=>{});
-  const r = await fetch('/api/leads', {headers:{'x-admin-password':ADMIN_PASS}});
+  const r = await fetch('/api/leads', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
   if(!r.ok) throw new Error('HTTP '+r.status);
   allLeads = await r.json();
   renderLeads();
@@ -784,7 +943,7 @@ function renderLeads(){
   }).join('');
 }
 async function patchLead(id, body){
-  const r = await fetch('/api/leads?id='+id, {method:'PATCH', headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS}, body: JSON.stringify(body)});
+  const r = await fetch('/api/leads?id='+id, {method:'PATCH', headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'}, body: JSON.stringify(body)});
   if(!r.ok){ alert('Could not save: HTTP '+r.status); return; }
   const l = allLeads.find(x=>x.id===id); if(l) Object.assign(l, body);
   renderLeads();
@@ -804,7 +963,7 @@ function exportLeadsCSV(){
 
 // ── SUBSCRIBERS ──
 async function loadSubs(){
-  const r = await fetch('/api/subscribe', {headers:{'x-admin-password':ADMIN_PASS}});
+  const r = await fetch('/api/subscribe', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
   if(!r.ok) throw new Error('HTTP '+r.status);
   const subs = await r.json();
   document.getElementById('subs-empty').hidden = subs.length>0;
@@ -825,7 +984,7 @@ async function loadSubs(){
 }
 async function runReminders(){
   if(!confirm('Send all reminders that are due today?')) return;
-  const r = await fetch('/api/cron-reminders', {method:'POST', headers:{'x-admin-password':ADMIN_PASS}});
+  const r = await fetch('/api/cron-reminders', {method:'POST', headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
   const j = await r.json().catch(()=>({}));
   alert(r.ok ? `Done: ${j.emails} reminder email(s) sent to ${j.subscribers} active subscriber(s).` : 'Failed: '+(j.error||('HTTP '+r.status)));
 }
@@ -834,7 +993,7 @@ async function runReminders(){
 let allOrders = [], allPros = [], proCats = [];
 const ORDER_STATUS = {new:'Received',unassigned:'Needs an expert',assigned:'Waiting for expert to accept',accepted:'Expert to send quote',quoted:'Quote sent · awaiting payment',approved:'Customer accepted · COLLECT PAYMENT',paid:'Paid · expert to start',in_progress:'In progress',completed:'Completed',cancelled:'Cancelled'};
 async function adminApi(url, method, body){
-  const r = await fetch(url, {method:method||'GET', headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS}, body: body?JSON.stringify(body):undefined});
+  const r = await fetch(url, {method:method||'GET', headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'}, body: body?JSON.stringify(body):undefined});
   const j = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
   return j;
@@ -870,13 +1029,14 @@ async function loadOrders(){
     const proSel = pre ? `<select class="status-select" onchange="assignOrder(${Number(o.id)}, this.value)" style="max-width:190px">
         <option value="">${o.provider_name?esc(o.provider_name):'— choose —'}</option>
         <option value="auto">↻ Offer to best match</option>
+        <option value="self">🏠 Handle it myself (SthapnaCorp team)</option>
         ${(o.suggested||[]).length?`<optgroup label="Suggested">${o.suggested.map(p=>`<option value="${Number(p.id)}">★ ${esc(p.name)} (${esc(p.city)}, ${Number(p.open_count)} open)</option>`).join('')}</optgroup><optgroup label="All approved">`:''}
         ${approved.filter(p=>p.id!==o.provider_id).map(p=>`<option value="${Number(p.id)}">${esc(p.name)} (${esc(p.city)})${p.available?'':' · offline'}</option>`).join('')}${(o.suggested||[]).length?'</optgroup>':''}
-      </select>` : esc(o.provider_name||'—');
+      </select>` : o.in_house ? `<div style="font-weight:600">SthapnaCorp team</div><div style="font-size:12px;color:var(--ink3)">in-house</div>${!['cancelled'].includes(o.status)?`<button class="btn btn-navy btn-sm" style="font-size:12px;margin-top:4px" onclick="openWork(${Number(o.id)})">Work on it</button>`:''}` : esc(o.provider_name||'—');
     const bad = ['unassigned','new','approved'].includes(o.status);
     const m = o.money;
-    let money = o.quote_amount!=null ? `<div class="mono">${inr(m.total)}</div><div style="font-size:11px;color:var(--ink3)">expert ${inr(m.price)} + platform ${inr(m.platform_fee)}</div>` : '<div style="font-size:12px;color:var(--ink3)">no price yet</div>';
-    money += `<div style="font-size:12px;margin-top:4px">${o.payment_status==='paid'?'<span class="badge badge-paid">Paid</span>':'<span class="badge badge-unpaid">Unpaid</span>'}${o.status==='completed'&&o.payment_status==='paid'?(o.payout_status==='paid'?' <span class="badge badge-paid">Paid out</span>':` <button class="btn btn-navy btn-sm" style="font-size:11px" onclick="payoutOrder(${Number(o.id)})">Paid out</button>`):''}</div>`;
+    let money = o.quote_amount!=null ? `<div class="mono">${inr(m.total)}</div><div style="font-size:11px;color:var(--ink3)">${o.in_house?'SthapnaCorp fee, in-house':`expert ${inr(m.price)} + platform ${inr(m.platform_fee)}`}</div>` : '<div style="font-size:12px;color:var(--ink3)">no price yet</div>';
+    money += `<div style="font-size:12px;margin-top:4px">${o.payment_status==='paid'?'<span class="badge badge-paid">Paid</span>':'<span class="badge badge-unpaid">Unpaid</span>'}${o.status==='completed'&&o.payment_status==='paid'&&!o.in_house?(o.payout_status==='paid'?' <span class="badge badge-paid">Paid out</span>':` <button class="btn btn-navy btn-sm" style="font-size:11px" onclick="payoutOrder(${Number(o.id)})">Paid out</button>`):''}</div>`;
     if(o.payment_status!=='paid' && !['completed','cancelled'].includes(o.status)) money += `<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setPrice(${Number(o.id)})">Set price</button> ${o.quote_amount!=null?`<button class="btn btn-navy btn-sm" style="font-size:11px" onclick="markPaid(${Number(o.id)})">Mark paid</button>`:''}</div>`;
     return `<tr style="cursor:default${bad?';background:#FDF3F3':''}">
       <td><div class="mono" style="font-weight:600">${esc(o.ref||'')}</div><div class="mono" style="font-size:11px;color:var(--ink3)">${formatDate(o.created_at)}</div><a href="/my?t=${esc(o.token)}" target="_blank" rel="noopener" style="font-size:12px">customer view</a><div style="font-size:11px;color:var(--ink3)">from: ${esc(srcLabel(o.utm, o.page))}</div></td>
@@ -934,7 +1094,7 @@ async function adminUpload(id){
   try { await adminApi('/api/files','POST',{order_id:id, name:f.name, mime:f.type||'application/octet-stream', data, is_final: document.getElementById('admin-final').checked}); await openChat(id); } catch(e){ alert(e.message); }
 }
 async function adminFile(id, name){
-  const r = await fetch('/api/files?id='+id, {headers:{'x-admin-password':ADMIN_PASS}});
+  const r = await fetch('/api/files?id='+id, {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
   if(!r.ok){ alert('Could not download'); return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(await r.blob()); a.download=name; a.click();
 }
@@ -965,6 +1125,7 @@ document.addEventListener('change', async (ev)=>{
 });
 async function assignOrder(id, v){
   if(!v) return;
+  if(v==='self') return takeInHouse(id);
   try { await adminApi('/api/orders','POST',{action:'assign', order_id:id, provider_id: v==='auto'?null:Number(v)}); await loadOrders(); }
   catch(e){ alert('Could not assign: '+e.message); loadOrders(); }
 }
@@ -1022,7 +1183,7 @@ let dues = {forms:[], overrides:[], items:[], sources:[]};
 function fyLabel(y){ return y ? 'FY '+(y-1)+'-'+String(y).slice(2) : ''; }
 function dmy(iso){ if(!iso) return '—'; const [y,m,d]=String(iso).slice(0,10).split('-'); return new Date(Date.UTC(+y,+m-1,+d)).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
 async function duesApi(method, body){
-  const r = await fetch('/api/updates', {method, headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS}, body: body?JSON.stringify(body):undefined});
+  const r = await fetch('/api/updates', {method, headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'}, body: body?JSON.stringify(body):undefined});
   const j = await r.json().catch(()=>({}));
   if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
   return j;
@@ -1157,8 +1318,9 @@ async function loadSetu(){
           <input class="status-select" id="sp-care-${p.id}" placeholder="Customer care number" value="${esc(p.customer_care||'')}" style="width:100%;margin-bottom:6px">
           <textarea class="status-select" id="sp-addr-${p.id}" placeholder="Business address" style="width:100%;margin-bottom:6px" rows="2">${esc(p.address||'')}</textarea>
           <input class="status-select" id="sp-fee-${p.id}" type="number" min="0" placeholder="Fee per accepted quote (₹, standard 199)" value="${p.fee_per_job==null?'':esc(p.fee_per_job)}" style="width:100%;margin-bottom:6px">
+          <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px">No fee on accepted quotes until <input class="status-select" id="sp-free-${p.id}" type="date" value="${esc(p.free_until||'')}"><br><span style="font-size:12px;color:var(--ink3)">Set by itself to 3 months from listing for those who applied by 31 March 2027. Leave blank for no free period.</span></label>
           <textarea class="status-select" id="sp-notes-${p.id}" placeholder="Private notes" style="width:100%;margin-bottom:6px" rows="2">${esc(p.admin_notes||'')}</textarea>
-          <button class="btn btn-ghost btn-sm" onclick="setuAct('update',{id:${p.id},customer_care:document.getElementById('sp-care-${p.id}').value,address:document.getElementById('sp-addr-${p.id}').value,fee_per_job:document.getElementById('sp-fee-${p.id}').value,admin_notes:document.getElementById('sp-notes-${p.id}').value})">Save</button>
+          <button class="btn btn-ghost btn-sm" onclick="setuAct('update',{id:${p.id},customer_care:document.getElementById('sp-care-${p.id}').value,address:document.getElementById('sp-addr-${p.id}').value,fee_per_job:document.getElementById('sp-fee-${p.id}').value,free_until:document.getElementById('sp-free-${p.id}').value,admin_notes:document.getElementById('sp-notes-${p.id}').value})">Save</button>
           ${p.fees_open&&Number(p.fees_open)?`<p style="font-size:13px;margin-top:6px">Fees not yet paid: ${inr(p.fees_open)}</p>`:''}</div>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
@@ -1168,7 +1330,7 @@ async function loadSetu(){
       </div></div>`;
   }).join('') : '<p style="color:var(--ink3)">No applications yet. Providers apply on the Sthapna Setu sign-up page.</p>';
   document.getElementById('setu-req-tbody').innerHTML = SETU.requests.map(r=>`<tr><td>${esc(r.ref)}</td><td>${setuDate(r.created_at)}</td><td>${esc(setuSvc(r.service))}<br><span style="font-size:12px;color:var(--ink3)">${esc(setuArea(r.state,r.city))}</span></td><td>${esc(r.business_name)}</td><td>${esc(r.name)}</td><td>${esc(r.status)}</td>
-    <td>${r.quote?inr(r.quote.total):''}</td><td>${r.fee_due!=null?inr(r.fee_due)+(r.fee_paid_at?' · paid':` <button class="linkish" onclick="setuAct('r_feepaid',{id:${r.id}})">mark paid</button>`):''}</td>
+    <td>${r.quote?inr(r.quote.total):''}</td><td>${r.fee_due!=null?(Number(r.fee_due)?inr(r.fee_due)+(r.fee_paid_at?' · paid':` <button class="linkish" onclick="if(confirm('Mark this fee received? The provider is emailed an acknowledgement (not a tax invoice).'))setuAct('r_feepaid',{id:${r.id}})">mark paid</button>`):'none (free period)'):''}</td>
     <td>${r.rating?r.rating+'★ '+(r.rating_status==='held'?`held <button class="linkish" onclick="setuAct('r_show',{id:${r.id}})">show</button>`:`<button class="linkish" onclick="setuAct('r_hold',{id:${r.id}})">hold</button>`)+(r.review?'<br><span style="font-size:12px">'+esc(r.review)+'</span>':''):''}</td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--ink3)">No requests yet.</td></tr>';
   const day = 86400000;
   document.getElementById('setu-c-tbody').innerHTML = SETU.complaints.map(c=>{
@@ -1183,7 +1345,7 @@ async function setuAct(action, body, kind){
   try{
     const j = await adminApi('/api/services?setu=1&action='+action, 'POST', Object.assign({action}, body));
     if(j.demo){ alert('Preview: this would be saved.'); return; }
-    if(kind==='list') alert('Listed. Their profile is live and they have been emailed their private requests link:\n'+j.link);
+    if(kind==='list') alert('Listed. Their profile is live and they have been emailed their private requests link. Anyone who applied by 31 March 2027 gets 3 months with no fee from today.\n'+j.link);
     if(kind==='key') alert('New private requests link (the old one stops working). Send it to the provider:\n'+j.link);
     await loadSetu();
   }catch(e){ alert(e.message); }

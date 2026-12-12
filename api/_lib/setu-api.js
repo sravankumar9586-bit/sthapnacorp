@@ -11,6 +11,10 @@ const S = require('../../assets/setu-data.js');
 const DEMO = require('./setu-demo');
 // Standard fee per accepted quote (rupees, before GST). Can be changed for one provider in the admin tab.
 const STD_FEE = 199;
+// Early providers: anyone who applies on or before this date pays no fee on accepted quotes for
+// FREE_MONTHS months from the day they are listed.
+const FREE_JOIN_BY = '2027-03-31';
+const FREE_MONTHS = 3;
 const { isAdmin } = require('./auth');
 
 const LIVE = process.env.VERCEL_ENV === 'production' || process.env.SETU_DB === '1';
@@ -33,6 +37,14 @@ function send(msg) {
   return mail.send(msg).catch((err) => console.error('setu mail failed:', msg.subject, err.message));
 }
 const OWNER = () => process.env.NOTIFY_EMAIL || process.env.SMTP_USER;
+// Alerts to SthapnaCorp go to the site inbox and the owner's own alert address.
+const ALERTS = () => { deps(); return mail.alertTo(); };
+// Today's date in India, as YYYY-MM-DD.
+const todayIST = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
+const FREE_SQL = `to_char(p.fee_free_until, 'YYYY-MM-DD') AS free_until`;
+function isFree(freeUntil) { return !!freeUntil && String(freeUntil).slice(0, 10) >= todayIST(); }
+function niceDay(iso) { return new Date(String(iso).slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }); }
+function portalLink(key) { return `${SITE}/setu/partner?k=${key}`; }
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const layout = (t, b) => { deps(); return mail.layout(t, b); };
 
@@ -128,7 +140,7 @@ async function join(b) {
   if (req.some((x) => S.service(x.service).level === 'city' && !x.city)) return { status: 400, body: { error: 'For a trade licence, enter the city as well.' } };
   if (b.not_member !== true) return { status: 400, body: { error: 'Sthapna Setu lists only providers who are not practising CAs, CSs, CMAs or advocates. Members can join the SthapnaCorp Expert Network instead.' } };
   if (b.agree !== true) return { status: 400, body: { error: 'Please read and accept the Sthapna Setu provider terms.' } };
-  if (!LIVE) return { body: { ok: true, demo: true } };
+  if (!LIVE) return { body: { ok: true, demo: true, free_months: todayIST() <= FREE_JOIN_BY ? FREE_MONTHS : 0 } };
   const exists = (await q('SELECT id FROM setu_providers WHERE email = $1', [p.email])).rows[0];
   if (exists) return { status: 409, body: { error: 'This email has already applied. We will be in touch.' } };
   await q(`INSERT INTO setu_providers (business_name, contact_name, email, mobile, customer_care, address, city, state, gstin, about, requested, terms_accepted_at, utm)
@@ -139,12 +151,15 @@ async function join(b) {
   await Promise.all([
     send({ to: p.email, replyTo: OWNER(), subject: 'Your application to Sthapna Setu',
       html: layout('Application received', `<p>Hi ${esc(p.contact_name.split(' ')[0])}, thank you for applying to be listed on Sthapna Setu.</p>
-        <p>Before we list anyone we check identity, the business, three past customers and a test job, and we sign a provider agreement. We will contact you to arrange these.</p><p>You applied for:<br>${list}</p>`) }),
-    send({ to: OWNER(), replyTo: p.email, subject: `Setu application: ${p.business_name} (${p.city}, ${p.state})`,
+        <p>Before we list anyone we check identity, the business, three past customers and a test job, and we sign a provider agreement. We will contact you to arrange these, usually within a few working days. Keep your ID, business registration and the contact numbers of three past customers ready.</p>
+        ${todayIST() <= FREE_JOIN_BY ? `<p>As an early provider, you pay no SthapnaCorp fee on accepted quotes for your first ${FREE_MONTHS} months from the day you are listed.</p>` : ''}
+        <p>You can see where your application stands at any time: <a href="${SITE}/setu/partner">${SITE.replace(/^https?:\/\//, '')}/setu/partner</a>, using this email address.</p>
+        <p>You applied for:<br>${list}</p>`) }),
+    send({ to: ALERTS(), replyTo: p.email, subject: `Setu application: ${p.business_name} (${p.city}, ${p.state})`,
       html: layout('New Sthapna Setu application', `<p><strong>${esc(p.business_name)}</strong> · ${esc(p.contact_name)}<br>${esc(p.city)}, ${esc(p.state)}<br>${esc(p.email)} · ${esc(p.mobile)}${p.gstin ? '<br>GSTIN ' + esc(p.gstin) : ''}</p>
         <p>${list}</p><p>${esc(p.about)}</p><p>Run the checks in the <a href="${SITE}/admin">admin panel</a>, Sthapna Setu tab.</p>`) }),
   ]);
-  return { body: { ok: true } };
+  return { body: { ok: true, free_months: todayIST() <= FREE_JOIN_BY ? FREE_MONTHS : 0 } };
 }
 
 // A customer asks one listed provider for a written quote.
@@ -185,7 +200,8 @@ async function request(b) {
         <p><a href="${SITE}/setu/request?t=${t}">See your request</a> · Reference ${ref}</p>`) }),
     send({ to: p.email, replyTo: OWNER(), subject: `New Setu request ${ref}: ${svc.name} in ${r.city}`,
       html: layout('New quote request', `<p>${esc(r.name)} in ${where} has asked you for a quote for <strong>${esc(svc.name)}</strong>.</p><p>${esc(r.details)}</p>
-        <p>Send your written quote from your Sthapna Setu page (the link we sent when you were listed). The customer's contact details show once they accept your quote.</p>`) }),
+        <p><a href="${portalLink(p.portal_key)}" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Send your quote</a></p>
+        <p>The customer's contact details show once they accept your quote. Keep this link private; it opens your Sthapna Setu page.</p>`) }),
   ]);
   return { body: { ok: true, ref, token: t } };
 }
@@ -197,7 +213,7 @@ async function event(id, actor, kind, note) {
 // ----- The customer's own request page (by the private link in their email) -----
 async function byToken(t) {
   return (await q(`SELECT r.*, p.business_name, p.slug, p.city AS p_city, p.state AS p_state, p.address AS p_address, p.customer_care AS p_care,
-      p.gstin AS p_gstin, p.email AS p_email, p.mobile AS p_mobile, p.fee_per_job FROM setu_requests r JOIN setu_providers p ON p.id = r.provider_id WHERE r.token = $1`, [t])).rows[0];
+      p.gstin AS p_gstin, p.email AS p_email, p.mobile AS p_mobile, p.fee_per_job, p.portal_key AS p_key, ${FREE_SQL} FROM setu_requests r JOIN setu_providers p ON p.id = r.provider_id WHERE r.token = $1`, [t])).rows[0];
 }
 function customerView(r) {
   return { ref: r.ref, service: r.service, state: r.state, city: r.city, name: r.name, details: r.details, status: r.status, label: STATUS_LABEL[r.status],
@@ -220,13 +236,16 @@ async function customer(action, b) {
   const sname = svcName(r.service);
   if (action === 'accept') {
     if (r.status !== 'quoted') return { status: 409, body: { error: 'There is no quote waiting for you on this request.' } };
-    await q(`UPDATE setu_requests SET status = 'accepted', accepted_at = NOW(), fee_due = $2 WHERE id = $1`, [r.id, r.fee_per_job != null ? r.fee_per_job : STD_FEE]);
+    const free = isFree(r.free_until);
+    await q(`UPDATE setu_requests SET status = 'accepted', accepted_at = NOW(), fee_due = $2 WHERE id = $1`, [r.id, free ? 0 : (r.fee_per_job != null ? r.fee_per_job : STD_FEE)]);
     await event(r.id, 'customer', 'accepted');
     await Promise.all([
       send({ to: r.p_email, replyTo: OWNER(), subject: `Quote accepted: ${r.ref} (${sname})`,
         html: layout('Your quote was accepted', `<p>${esc(r.name)} accepted your quote of <strong>${money(r.quote && r.quote.total)}</strong> for ${esc(sname)}.</p>
           <p>Contact: ${esc(r.name)} · ${esc(r.mobile)} · ${esc(r.email)}<br>${esc(r.city)}, ${esc(r.state)}</p>
-          <p>The customer pays you directly. Please give them a proper bill, and mark the job delivered on your Sthapna Setu page when the work is done.</p>`) }),
+          <p>The customer pays you directly. Please give them a proper bill, and mark the job delivered on your Sthapna Setu page when the work is done.</p>
+          <p>${free ? `No SthapnaCorp fee on this job: you are in your free period until ${niceDay(r.free_until)}.` : `SthapnaCorp fee for this job: ${money(r.fee_per_job != null ? r.fee_per_job : STD_FEE)}, plus GST where applicable, shown on your monthly statement.`}</p>
+          <p><a href="${portalLink(r.p_key)}">Open your Sthapna Setu page</a></p>`) }),
       send({ to: r.email, replyTo: OWNER(), subject: `You accepted the quote: ${r.ref}`,
         html: layout('Quote accepted', `<p>${esc(r.business_name)} has your contact details now and will get in touch to start. You pay them directly, as set out in the quote, and they give you the bill.</p>
           <p>${esc(r.business_name)}: ${esc(r.p_care || '')}${r.p_address ? '<br>' + esc(r.p_address) : ''}</p><p><a href="${SITE}/setu/request?t=${t}">Your request</a></p>`) }),
@@ -271,12 +290,50 @@ async function customer(action, b) {
   return { status: 400, body: { error: 'Unknown action' } };
 }
 
+// What a provider sees about each check while their application is open.
+const CHECK_FOR_PROVIDER = {
+  identity: 'Identity check (PAN, photo ID and a short video call)', business: 'Business check (GSTIN if any, office address)',
+  track_record: 'Three past customers and sample certificates', not_member: 'Confirmation that you are not a CA, CS, CMA or advocate',
+  test_job: 'A test job', agreement: 'Provider agreement signed',
+};
+
+// Lost the link, or want to know where an application stands: we email it to the address on file.
+// The answer is the same whether or not the email is known, so nobody can probe who has applied.
+async function plink(b) {
+  const email = clean(b.email, 160).toLowerCase();
+  const done = { body: { ok: true } };
+  if (!EMAIL_RE.test(email)) return { status: 400, body: { error: 'Enter the email you applied with.' } };
+  if (b.website) return done;
+  if (!LIVE) return { body: { ok: true, demo: true } };
+  const p = (await q(`SELECT * FROM setu_providers WHERE email = $1 AND (link_sent_at IS NULL OR link_sent_at < NOW() - INTERVAL '10 minutes')`, [email])).rows[0];
+  if (!p) return done;
+  const first = esc(p.contact_name.split(' ')[0]);
+  if (['listed', 'paused'].includes(p.status) && p.portal_key) {
+    await q('UPDATE setu_providers SET link_sent_at = NOW() WHERE id = $1', [p.id]);
+    await send({ to: p.email, replyTo: OWNER(), subject: 'Your Sthapna Setu link',
+      html: layout('Your Sthapna Setu page', `<p>Hi ${first}, here is the private link to ${esc(p.business_name)}'s requests on Sthapna Setu.</p>
+        <p><a href="${portalLink(p.portal_key)}" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Open my requests</a></p>
+        <p style="font-size:13px;color:#7E786F">Keep it private. If you did not ask for this, ignore this email.</p>`) });
+  } else if (p.status === 'pending') {
+    await q('UPDATE setu_providers SET link_sent_at = NOW() WHERE id = $1', [p.id]);
+    const ck = p.checks || {};
+    const row = (c) => `<li>${ck[c.key] ? '✓' : '○'} ${esc(CHECK_FOR_PROVIDER[c.key] || c.name)}${ck[c.key] ? ' (done)' : ''}</li>`;
+    const left = S.CHECKS.filter((c) => !ck[c.key]).length;
+    await send({ to: p.email, replyTo: OWNER(), subject: 'Where your Sthapna Setu application stands',
+      html: layout('Your application', `<p>Hi ${first}, here is where ${esc(p.business_name)}'s application stands.</p>
+        <ul style="list-style:none;padding-left:0">${S.CHECKS.map(row).join('')}</ul>
+        <p>${left ? `${left} check${left > 1 ? 's are' : ' is'} still to do. We will contact you to arrange ${left > 1 ? 'them' : 'it'}. You can also reply to this email.` : 'Every check is done. We will list you shortly and email you your private requests link.'}</p>`) });
+  }
+  return done;
+}
+
 // ----- The provider's page (by the private link sent when they were listed) -----
 async function partner(action, b) {
+  if (action === 'plink') return plink(b);
   const k = clean(b.k, 80);
   if (!k) return { status: 401, body: { error: 'Please open your Sthapna Setu page from the link in your email.' } };
   if (!LIVE) {
-    if (action === 'pjobs') return { body: { demo: true, ...DEMO.PARTNER } };
+    if (action === 'pjobs') return { body: { demo: true, free_until: new Date(Date.now() + 80 * 86400000).toISOString().slice(0, 10), fees: { due: 0, paid: 0, paid_jobs: [] }, ...DEMO.PARTNER } };
     return { body: { ok: true, demo: true } };
   }
   const p = (await q(`SELECT * FROM setu_providers WHERE portal_key = $1 AND status IN ('listed', 'paused')`, [k])).rows[0];
@@ -289,7 +346,15 @@ async function partner(action, b) {
         mobile: show ? x.mobile : null, email: show ? x.email : null, quote: x.quote, fee_due: x.fee_due, fee_paid_at: x.fee_paid_at,
         rating: x.rating_status === 'shown' ? x.rating : null, review: x.rating_status === 'shown' ? x.review : null, reply: x.provider_reply };
     });
-    return { body: { business_name: p.business_name, status: p.status, fee_per_job: p.fee_per_job != null ? p.fee_per_job : STD_FEE, gst_registered: !!p.gstin, jobs } };
+    const freeUntil = (await q(`SELECT ${FREE_SQL} FROM setu_providers p WHERE p.id = $1`, [p.id])).rows[0].free_until;
+    const owed = r.rows.filter((x) => x.fee_due != null && Number(x.fee_due) > 0);
+    const fees = {
+      due: owed.filter((x) => !x.fee_paid_at).reduce((a, x) => a + Number(x.fee_due), 0),
+      paid: owed.filter((x) => x.fee_paid_at).reduce((a, x) => a + Number(x.fee_due), 0),
+      paid_jobs: owed.filter((x) => x.fee_paid_at).map((x) => ({ ref: x.ref, service: x.service, amount: Number(x.fee_due), paid_at: x.fee_paid_at })),
+    };
+    return { body: { business_name: p.business_name, status: p.status, fee_per_job: p.fee_per_job != null ? p.fee_per_job : STD_FEE, gst_registered: !!p.gstin,
+      free_until: isFree(freeUntil) ? freeUntil : null, fees, jobs } };
   }
   const r = (await q('SELECT * FROM setu_requests WHERE ref = $1 AND provider_id = $2', [clean(b.ref, 20), p.id])).rows[0];
   if (!r) return { status: 404, body: { error: 'Request not found.' } };
@@ -361,7 +426,7 @@ async function complain(b) {
     EMAIL_RE.test(c.email) ? send({ to: c.email, replyTo: OWNER(), subject: `Complaint received: ${ticket}`,
       html: layout('We have your complaint', `<p>Hi ${esc(c.name.split(' ')[0])}, your complaint has ticket number <strong>${ticket}</strong>.</p>
         <p>Our grievance officer will acknowledge it within 48 hours and resolve it within one month. Please quote the ticket number if you write to us.</p>`) }) : null,
-    send({ to: OWNER(), replyTo: EMAIL_RE.test(c.email) ? c.email : undefined, subject: `Setu complaint ${ticket}${c.ref ? ' on ' + c.ref : ''}`,
+    send({ to: ALERTS(), replyTo: EMAIL_RE.test(c.email) ? c.email : undefined, subject: `Setu complaint ${ticket}${c.ref ? ' on ' + c.ref : ''}`,
       html: layout('New Sthapna Setu complaint', `<p>${esc(c.name)} · ${esc(c.email)} · ${esc(c.mobile)}${c.ref ? '<br>Request ' + esc(c.ref) : ''}</p><p>${esc(c.text)}</p>
         <p>Acknowledge within 48 hours and resolve within one month, in the <a href="${SITE}/admin">admin panel</a>.</p>`) }),
   ]);
@@ -373,7 +438,7 @@ async function admin(action, b) {
   if (!LIVE) return action === 'admin' ? { body: { demo: true, ...DEMO.ADMIN, services: S.SERVICES.map((s) => [s.key, s.name, s.level]), states: S.STATES, checks: S.CHECKS } } : { body: { ok: true, demo: true } };
   if (action === 'admin') {
     const prov = (await q(`SELECT p.id, p.created_at, p.slug, p.business_name, p.contact_name, p.email, p.mobile, p.customer_care, p.address, p.city, p.state, p.gstin, p.about,
-        p.requested, p.status, p.checks, p.checked_on, p.fee_per_job, p.admin_notes, (p.portal_key IS NOT NULL) AS has_key, ${STATS},
+        p.requested, p.status, p.checks, p.checked_on, p.fee_per_job, p.admin_notes, ${FREE_SQL}, (p.portal_key IS NOT NULL) AS has_key, ${STATS},
         (SELECT COALESCE(json_agg(json_build_object('service', c.service, 'state', c.state, 'city', c.city) ORDER BY c.service), '[]') FROM setu_coverage c WHERE c.provider_id = p.id AND c.active) AS coverage,
         (SELECT COALESCE(SUM(fee_due), 0) FROM setu_requests r WHERE r.provider_id = p.id AND r.fee_due IS NOT NULL AND r.fee_paid_at IS NULL) AS fees_open
       FROM setu_providers p ORDER BY (p.status = 'pending') DESC, p.created_at DESC`)).rows;
@@ -396,7 +461,13 @@ async function admin(action, b) {
   if (action.startsWith('r_')) {
     const r = (await q('SELECT * FROM setu_requests WHERE id = $1', [Number(b.id)])).rows[0];
     if (!r) return { status: 404, body: { error: 'Not found' } };
-    if (action === 'r_feepaid') await q('UPDATE setu_requests SET fee_paid_at = NOW() WHERE id = $1 AND fee_due IS NOT NULL', [r.id]);
+    if (action === 'r_feepaid') {
+      const hit = (await q('UPDATE setu_requests SET fee_paid_at = NOW() WHERE id = $1 AND fee_due IS NOT NULL AND fee_paid_at IS NULL RETURNING fee_due', [r.id])).rows[0];
+      const p = hit && Number(hit.fee_due) > 0 ? (await q('SELECT * FROM setu_providers WHERE id = $1', [r.provider_id])).rows[0] : null;
+      if (p) await send({ to: p.email, replyTo: OWNER(), subject: `Fee received: ${r.ref}`,
+        html: layout('Fee received', `<p>Hi ${esc(p.contact_name.split(' ')[0])}, we have received ${money(hit.fee_due)} from ${esc(p.business_name)} as SthapnaCorp's fee for request ${esc(r.ref)} (${esc(svcName(r.service))}).</p>
+          <p style="font-size:13px;color:#7E786F">This email acknowledges the payment. It is not a tax invoice.</p>${p.portal_key ? `<p><a href="${portalLink(p.portal_key)}">Your Sthapna Setu page</a> lists every fee paid.</p>` : ''}`) });
+    }
     else if (action === 'r_show' || action === 'r_hold') await q('UPDATE setu_requests SET rating_status = $2 WHERE id = $1 AND rating IS NOT NULL', [r.id, action === 'r_show' ? 'shown' : 'held']);
     else return { status: 400, body: { error: 'Unknown action' } };
     await event(r.id, 'admin', action);
@@ -416,6 +487,11 @@ async function admin(action, b) {
     if (fee != null && !(fee >= 0 && fee <= 100000)) return { status: 400, body: { error: 'Enter the fee per accepted job in rupees.' } };
     await q('UPDATE setu_providers SET fee_per_job = $2, admin_notes = $3, customer_care = COALESCE($4, customer_care), address = COALESCE($5, address) WHERE id = $1',
       [p.id, fee, clean(b.admin_notes, 2000) || null, clean(b.customer_care, 20) || null, clean(b.address, 400) || null]);
+    if (b.free_until !== undefined) {
+      const fu = clean(b.free_until, 10);
+      if (fu && !/^\d{4}-\d{2}-\d{2}$/.test(fu)) return { status: 400, body: { error: 'Enter the free-period end date as a date.' } };
+      await q('UPDATE setu_providers SET fee_free_until = $2::date, free_reminded_at = CASE WHEN $2::date IS DISTINCT FROM fee_free_until THEN NULL ELSE free_reminded_at END WHERE id = $1', [p.id, fu || null]);
+    }
     return { body: { ok: true } };
   }
   if (action === 'cover_add' || action === 'cover_remove') {
@@ -439,11 +515,17 @@ async function admin(action, b) {
     }
     const key = p.portal_key || token();
     await q(`UPDATE setu_providers SET status = 'listed', slug = $2, portal_key = $3, checked_on = COALESCE(checked_on, CURRENT_DATE) WHERE id = $1`, [p.id, slug, key]);
-    const link = `${SITE}/setu/partner?k=${key}`;
+    // Applied by the cut-off date and never given a free period before: no fee for the first months from today.
+    await q(`UPDATE setu_providers SET fee_free_until = ((NOW() AT TIME ZONE 'Asia/Kolkata')::date + make_interval(months => $3))::date
+      WHERE id = $1 AND fee_free_until IS NULL AND (created_at AT TIME ZONE 'Asia/Kolkata')::date <= $2::date`, [p.id, FREE_JOIN_BY, FREE_MONTHS]);
+    const freeUntil = (await q(`SELECT ${FREE_SQL} FROM setu_providers p WHERE p.id = $1`, [p.id])).rows[0].free_until;
+    const free = isFree(freeUntil);
+    const link = portalLink(key);
     if (p.status !== 'listed') await send({ to: p.email, replyTo: OWNER(), subject: 'You are listed on Sthapna Setu',
       html: layout('You are listed', `<p>Hi ${esc(p.contact_name.split(' ')[0])}, ${esc(p.business_name)} is now listed on Sthapna Setu.</p>
         <p>Customers send you requests through the site. You send each one a written quote with the full price, including GST where you charge it. Once a customer accepts, you get their contact details and they pay you directly.
-        SthapnaCorp charges you ${money(p.fee_per_job != null ? p.fee_per_job : STD_FEE)}, plus GST where applicable, for each accepted quote, as set out in the <a href="${SITE}/setu/terms#providers">provider terms</a>. There is no fee for requests you do not win.</p>
+        ${free ? `As an early provider, you pay SthapnaCorp no fee on quotes accepted up to ${niceDay(freeUntil)}. After that, ` : ''}SthapnaCorp charges you ${money(p.fee_per_job != null ? p.fee_per_job : STD_FEE)}, plus GST where applicable, for each accepted quote, as set out in the <a href="${SITE}/setu/terms#providers">provider terms</a>. There is no fee for requests you do not win.${free ? ' We will remind you a week before your free period ends.' : ''}</p>
+        <p>Lost this email? Ask for the link again at <a href="${SITE}/setu/partner">${SITE.replace(/^https?:\/\//, '')}/setu/partner</a>.</p>
         <p>Keep this link private; it opens your requests:<br><a href="${link}">${link}</a></p>`) });
     return { body: { ok: true, slug, link } };
   }
@@ -455,14 +537,14 @@ async function admin(action, b) {
   if (action === 'newkey') {
     const key = token();
     await q('UPDATE setu_providers SET portal_key = $2 WHERE id = $1', [p.id, key]);
-    return { body: { ok: true, link: `${SITE}/setu/partner?k=${key}` } };
+    return { body: { ok: true, link: portalLink(key) } };
   }
   return { status: 400, body: { error: 'Unknown action' } };
 }
 
 const PUBLIC_GET = { list, provider };
 const CUSTOMER = ['req', 'accept', 'decline', 'cancel', 'confirm', 'rate'];
-const PARTNER = ['pjobs', 'quote', 'pdecline', 'pdone', 'reply'];
+const PARTNER = ['pjobs', 'quote', 'pdecline', 'pdone', 'reply', 'plink'];
 
 async function handler(req, res) {
   try {
@@ -488,5 +570,33 @@ async function handler(req, res) {
     return res.status(500).json({ error: 'Server error. Please WhatsApp us on ' + SUPPORT + '.' });
   }
 }
+// For the daily 8 AM email (api/cron-reminders.js): what needs SthapnaCorp on Sthapna Setu, and the
+// reminders a week before an early provider's free period ends. Production only.
+async function digest() {
+  if (!LIVE) return null;
+  const [pending, unquoted, complaints] = await Promise.all([
+    q(`SELECT business_name, city, state, created_at FROM setu_providers WHERE status = 'pending' ORDER BY created_at`),
+    q(`SELECT r.ref, r.service, r.city, r.state, r.created_at, p.business_name FROM setu_requests r JOIN setu_providers p ON p.id = r.provider_id
+       WHERE r.status = 'new' AND r.created_at < NOW() - INTERVAL '24 hours' ORDER BY r.created_at`),
+    q(`SELECT ticket, name, created_at, ack_at FROM setu_complaints WHERE status = 'open' ORDER BY created_at`),
+  ]);
+  return { pending: pending.rows, unquoted: unquoted.rows.map((r) => ({ ...r, service_name: svcName(r.service) })), complaints: complaints.rows };
+}
+async function freeReminders() {
+  if (!LIVE) return 0;
+  const rows = (await q(`SELECT p.*, ${FREE_SQL} FROM setu_providers p WHERE p.status = 'listed' AND p.free_reminded_at IS NULL AND p.fee_free_until IS NOT NULL
+    AND p.fee_free_until BETWEEN (NOW() AT TIME ZONE 'Asia/Kolkata')::date AND (NOW() AT TIME ZONE 'Asia/Kolkata')::date + 7`)).rows;
+  for (const p of rows) {
+    await q('UPDATE setu_providers SET free_reminded_at = NOW() WHERE id = $1', [p.id]);
+    await send({ to: p.email, replyTo: OWNER(), subject: 'Your Sthapna Setu free period ends soon',
+      html: layout('Your free period ends soon', `<p>Hi ${esc(p.contact_name.split(' ')[0])}, your free period on Sthapna Setu ends on ${niceDay(p.free_until)}.</p>
+        <p>From the next day, SthapnaCorp's fee of ${money(p.fee_per_job != null ? p.fee_per_job : STD_FEE)}, plus GST where applicable, applies to each quote a customer accepts, as set out in the <a href="${SITE}/setu/terms#providers">provider terms</a>. There is still no fee to stay listed and no fee for requests you do not win.</p>
+        <p><a href="${portalLink(p.portal_key)}">Open your Sthapna Setu page</a></p>`) });
+  }
+  return rows.length;
+}
+
 module.exports = handler;
 module.exports.LIVE = LIVE;
+module.exports.digest = digest;
+module.exports.freeReminders = freeReminders;

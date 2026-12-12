@@ -220,14 +220,13 @@
   // ----- The provider's page -----
   function partnerPage() {
     var box = $('#setu-partner'), k = qs('k');
-    if (!k) { box.innerHTML = '<p>Please open your Sthapna Setu page from the link in your email.</p>'; return; }
+    if (!k) { linkForm(box); return; }
     get({ action: 'pjobs', k: k }).then(function (j) {
       demo(j);
       if (j.error) { box.innerHTML = '<p class="err-text">' + esc(j.error) + '</p>'; return; }
-      var head = '<p><strong>' + esc(j.business_name) + '</strong>' + (j.status === 'paused' ? ' · <span class="pill warm">Paused: not shown to customers</span>' : '') +
-        (j.fee_per_job != null ? ' · SthapnaCorp fee: ' + money(j.fee_per_job) + ', plus GST where applicable, for each accepted quote' : '') + '</p>';
-      var jobs = j.jobs.length ? j.jobs.map(function (x) { return job(x, j); }).join('') : '<p class="muted">No requests yet. We email you when a customer asks you for a quote.</p>';
-      box.innerHTML = head + jobs;
+      var head = '<p><strong>' + esc(j.business_name) + '</strong>' + (j.status === 'paused' ? ' · <span class="pill warm">Paused: not shown to customers</span>' : '') + '</p>';
+      var jobs = j.jobs.length ? j.jobs.map(function (x) { return job(x, j); }).join('') : '<p class="muted">No requests yet. We email you, with a link to this page, when a customer asks you for a quote.</p>';
+      box.innerHTML = head + feePanel(j) + jobs;
       box.querySelectorAll('form[data-ref]').forEach(function (f) {
         var ref = f.getAttribute('data-ref'), act = f.getAttribute('data-act');
         if (act === 'quote') {
@@ -265,13 +264,48 @@
     }
     if (x.status === 'accepted') h += '<form data-ref="' + esc(x.ref) + '" data-act="pdone"><input type="hidden" name="note" value=""><button class="btn btn-navy" type="submit">Mark the work delivered</button><div class="form-msg" role="status"></div></form>';
     if (x.review && !x.reply) h += '<p>' + stars(x.rating) + ' ' + esc(x.review) + '</p><form data-ref="' + esc(x.ref) + '" data-act="reply"><div class="field"><label>Reply once, in public</label><textarea class="input" name="reply" rows="2" maxlength="600"></textarea></div><button class="btn btn-line" type="submit">Post reply</button><div class="form-msg" role="status"></div></form>';
-    if (x.fee_due != null) h += '<p class="small muted">SthapnaCorp fee for this job: ' + money(x.fee_due) + (x.fee_paid_at ? ' · paid' : ' · due') + '</p>';
+    if (x.fee_due != null) h += '<p class="small muted">SthapnaCorp fee for this job: ' + (Number(x.fee_due) ? money(x.fee_due) + (x.fee_paid_at ? ' · paid ' + date(x.fee_paid_at) : ' · due on your monthly statement') : 'none (free period)') + '</p>';
     return h + '</div>';
+  }
+
+  // Fees in one place: the free period, the fee per accepted quote, what is due, how to pay, and what is paid.
+  function feePanel(j) {
+    var f = j.fees || { due: 0, paid: 0, paid_jobs: [] }, fee = money(j.fee_per_job != null ? j.fee_per_job : 199);
+    var h = '<div class="panel setu-fees"><h3>Your SthapnaCorp fee</h3>';
+    if (j.free_until) h += '<p><span class="pill cool">Free period</span> No fee on quotes accepted up to <strong>' + date(j.free_until) + '</strong>. After that, ' + fee + ', plus GST where applicable, for each accepted quote.</p>';
+    else h += '<p>' + fee + ', plus GST where applicable, for each quote a customer accepts. No fee to stay listed, and none for requests you do not win.</p>';
+    h += '<div class="setu-fee-nums"><div><span class="muted small">Due now</span><strong>' + money(f.due) + '</strong></div><div><span class="muted small">Paid so far</span><strong>' + money(f.paid) + '</strong></div></div>';
+    h += '<p class="small">How to pay: we email you a statement each month with the fees for quotes accepted that month and how to pay. Pay within 15 days of the statement. If a customer cancels an accepted job before any work starts and you tell us within 7 days, we waive the fee for that job. See the <a href="/setu/terms#providers">provider terms</a>.</p>';
+    if (f.paid_jobs && f.paid_jobs.length) h += '<details><summary class="small">Fees we have received (' + f.paid_jobs.length + ')</summary><ul class="small">' + f.paid_jobs.map(function (x) { return '<li>' + esc(x.ref) + ' · ' + esc(svc(x.service)) + ' · ' + money(x.amount) + ' · received ' + date(x.paid_at) + '</li>'; }).join('') + '</ul><p class="small muted">This is a record of payments received, not a tax invoice.</p></details>';
+    return h + '</div>';
+  }
+
+  // No private link in the address: email it again, or, for an application still being checked, where it stands.
+  function linkForm(box) {
+    box.innerHTML = '<form class="panel" id="setu-plink" novalidate><h2 class="setu-h">Get your link by email</h2>' +
+      '<p>Enter the email you applied with. If you are listed, we email you the private link to your requests. If your application is still being checked, we email you where it stands.</p>' +
+      '<div class="field"><label for="pl-email">Email</label><input class="input" id="pl-email" name="email" type="email" autocomplete="email" required></div>' +
+      '<input type="text" name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">' +
+      '<button class="btn btn-navy" type="submit">Email me</button><div class="form-msg" role="status"></div>' +
+      '<p class="small muted" style="margin-top:12px">Not on Sthapna Setu yet? <a href="/setu/join">Apply to be listed</a>.</p></form>';
+    var f = $('#setu-plink');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button');
+      btn.disabled = true; msg(m, 'Sending…', true);
+      post('plink', { email: f.email.value, website: f.website.value }).then(function (j) {
+        btn.disabled = false;
+        if (j.error) return msg(m, j.error);
+        msg(m, j.demo ? 'Preview: nothing was sent.' : 'If this email is on Sthapna Setu, we have sent you an email. Please check your inbox and spam folder in a few minutes.', true);
+      });
+    });
   }
 
   // ----- Join -----
   function joinPage() {
     var f = $('#setu-join'); if (!f) return;
+    var offer = $('#setu-free-offer');
+    if (offer && new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10) > '2027-03-31') offer.remove();
     f.state.innerHTML = opts(S.STATES, '', 'Choose');
     var rows = $('#setu-areas');
     function addRow() {
@@ -300,7 +334,10 @@
       post('join', body).then(function (j) {
         btn.disabled = false; demo(j);
         if (j.error) return msg(m, j.error);
-        f.innerHTML = '<h2 class="setu-h">Thank you. Your application is in.</h2><p>We will contact you to arrange the checks: identity, your business, three past customers, a test job and the provider agreement. You are listed only once every check is done.</p>' + (j.demo ? '<p class="small muted">Preview: nothing was saved or sent.</p>' : '');
+        f.innerHTML = '<h2 class="setu-h">Thank you. Your application is in.</h2>' +
+          '<ol class="setu-next"><li><strong>We contact you</strong> to arrange the checks, usually within a few working days.</li><li><strong>Keep these ready:</strong> PAN and a photo ID, your business details, the numbers of three past customers and a sample certificate or two.</li><li><strong>A short test job</strong> and the provider agreement.</li><li><strong>You are listed</strong> once every check is done, and we email you your private requests link.</li></ol>' +
+          (j.free_months ? '<p class="callout">As an early provider, you pay no SthapnaCorp fee on accepted quotes for your first ' + j.free_months + ' months from the day you are listed.</p>' : '') +
+          '<p class="small">To see where your application stands, use <a href="/setu/partner">Get your link by email</a> with the same email address.</p>' + (j.demo ? '<p class="small muted">Preview: nothing was saved or sent.</p>' : '');
       });
     });
   }

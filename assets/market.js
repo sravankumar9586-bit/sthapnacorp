@@ -81,13 +81,20 @@
       $('#cat-tiles').hidden = true; $('#cat-list').hidden = false;
       $('#cat-list').scrollIntoView({ block: 'start' });
     };
+    // Registrations and licences that checked local providers also quote for on Sthapna Setu.
+    var SETU_FOR = { 'gst-registration': 'gst-registration', 'pf-and-esi': 'epf-esic-registration', 'fssai-registration-and-licences': 'fssai-registration',
+      'shops-and-establishments-registration': 'shops-establishments', 'professional-tax': 'professional-tax', 'professional-tax-enrolment-and-registration': 'professional-tax',
+      'ghmc-trade-licence': 'trade-licence', 'import-export-code-iec': 'iec-registration', 'drug-licence': 'drug-licence',
+      'labour-code-registrations': 'labour-licences', 'pollution-control-board-consents': 'pollution-consent', 'fire-noc': 'fire-noc' };
     // "Is this right for you?": who the service suits, what to pick instead, and the decision guide.
     var fitHtml = function (slug) {
       var G = window.SCGuidance, g = G && G.get(slug);
       if (!g) return '';
       var alts = g.a.filter(function (x) { return C.find(x[0]) && active(C.find(x[0])); });
       var guide = g.g && G.GUIDES[g.g];
+      var setu = SETU_FOR[slug];
       return '<div class="label">Is this right for you?</div><p><strong>Best for:</strong> ' + esc(g.b) + '</p>' +
+        (setu ? '<p class="fit-guide"><a href="/setu?s=' + setu + '">Prefer someone local? Get quotes from checked providers in your state on Sthapna Setu →</a></p>' : '') +
         (alts.length ? '<div class="fit-alt"><strong>Consider instead</strong><ul>' + alts.map(function (x) {
           return '<li><button type="button" class="linkish" data-slug="' + x[0] + '">' + esc(C.find(x[0]).name) + '</button> if ' + esc(x[1]) + '.</li>';
         }).join('') + '</ul></div>' : '') +
@@ -314,21 +321,22 @@
       var action = '';
       if (o.can.pay || o.can.approve) {
         action = '<div class="action-card"><div class="label">Your quote</div><div class="big">' + rupees(o.price) + '</div>' + (o.quote_note ? '<p class="note">' + esc(o.quote_note) + '</p>' : '') +
+          (o.charges && o.charges.in_house ? '<p class="small muted">This is SthapnaCorp\'s total fee for the work. Government fees, if any, are shown in the quote note or charged at actuals.</p>' :
           (o.charges ? '<table class="fee-split"><tr><td>Expert\'s professional fee</td><td>' + rupees(o.charges.expert_fee) + '</td></tr><tr><td>SthapnaCorp platform fee</td><td>' + rupees(o.charges.platform_fee) + '</td></tr><tr><th>Total</th><th>' + rupees(o.charges.total) + '</th></tr></table>' : '') +
-          '<p class="small muted">The expert\'s fee is the professional fee for the work. The platform fee covers secure payment, tracking, reminders and SthapnaCorp support. Government fees, if any, are shown in the quote note or charged at actuals.</p>' +
+          '<p class="small muted">The expert\'s fee is the professional fee for the work. The platform fee covers secure payment, tracking, reminders and SthapnaCorp support. Government fees, if any, are shown in the quote note or charged at actuals.</p>') +
           (o.can.pay ? '<button class="btn btn-gold btn-lg" id="pay-btn">Pay ' + rupees(o.price) + ' securely</button>' : '<button class="btn btn-gold btn-lg" id="approve-btn">Accept quote</button><p class="small muted" style="margin-top:8px">SthapnaCorp will send you a payment link by WhatsApp or email.</p>') +
-          '<p class="small" style="margin-top:8px">Questions first? Message your expert below.</p></div>';
+          '<p class="small" style="margin-top:8px">Questions first? Message ' + (o.expert && o.expert.in_house ? 'us' : 'your expert') + ' below.</p></div>';
       } else if (o.status === 'approved') {
         action = '<div class="action-card"><div class="label">Quote accepted</div><div class="big">' + rupees(o.price) + '</div><p>SthapnaCorp will send you a payment link shortly. Work starts as soon as it is paid.</p></div>';
       } else if (o.can.rate) {
-        action = '<div class="action-card"><div class="label">How was your expert?</div><div class="rate" id="rate">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars">☆</button>'; }).join('') + '</div>' +
+        action = '<div class="action-card"><div class="label">How was ' + (o.expert && o.expert.in_house ? 'our service' : 'your expert') + '?</div><div class="rate" id="rate">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars">☆</button>'; }).join('') + '</div>' +
           '<textarea class="input" id="review" rows="2" maxlength="1000" placeholder="Anything you want to tell us (optional)"></textarea><button class="btn btn-navy" id="rate-btn" style="margin-top:10px">Submit rating</button></div>';
       } else if (o.rating) {
         action = '<div class="action-card soft"><div>You rated this request <span class="stars">' + stars(o.rating) + '</span>. Thank you!' +
           (o.rating >= 4 ? '<br><a class="btn btn-gold btn-sm" style="margin-top:8px" href="https://g.page/r/CeqE5ELs1IReEBM/review" target="_blank" rel="noopener">Review SthapnaCorp on Google</a>' : '') + '</div></div>';
       }
       var ex = o.expert;
-      var expertHtml = ex ? '<div class="pro-card"><div class="av">' + esc(ex.name.charAt(0)) + '</div><div><div class="label">Your SthapnaCorp expert</div><strong>' + esc(ex.name) + '</strong> · ' + esc(ex.qualification) +
+      var expertHtml = ex && ex.in_house ? '<div class="pro-card"><div class="av">S</div><div><div class="label">Handled by</div><strong>' + esc(ex.name) + '</strong><br><span class="small">SthapnaCorp is handling this request directly.</span></div></div>' : ex ? '<div class="pro-card"><div class="av">' + esc(ex.name.charAt(0)) + '</div><div><div class="label">Your SthapnaCorp expert</div><strong>' + esc(ex.name) + '</strong> · ' + esc(ex.qualification) +
         '<br><span class="small">' + (ex.rating ? '<span class="stars">★ ' + ex.rating + '</span> (' + ex.ratings + ') · ' : '') + (ex.completed ? ex.completed + ' requests completed · ' : 'New on SthapnaCorp · ') + esc(ex.city) + '</span></div></div>' : '';
       $('#my-order').innerHTML =
         (tokenQ && !o.signed_in ? '' : '<a class="back" href="/my">‹ My requests</a>') +
@@ -336,7 +344,7 @@
         '<div class="panel"><div class="label">Request ' + esc(o.ref) + ' · ' + when(o.created_at) + '</div><h2 style="margin:6px 0 4px">' + esc(o.service) + '</h2>' +
         '<p class="muted">' + esc(o.city || '') + ' · <strong>' + esc(o.status_label) + '</strong></p>' + stepHtml + (action || nextHtml) + expertHtml + '</div>' +
         (checklistHtml ? '<div style="margin-top:16px">' + checklistHtml + '</div>' : '') + (finalHtml ? '<div style="margin-top:16px">' + finalHtml + '</div>' : '') +
-        '<div class="my-grid"><div class="panel"><h3>Chat with ' + (ex ? 'your expert' : 'SthapnaCorp') + '</h3><div class="chat" id="chat">' + chatHtml(o.messages, 'client') + '</div>' +
+        '<div class="my-grid"><div class="panel"><h3>Chat with ' + (ex && !ex.in_house ? 'your expert' : 'SthapnaCorp') + '</h3><div class="chat" id="chat">' + chatHtml(o.messages, 'client') + '</div>' +
         (o.can.message ? '<form class="chat-form" id="chat-form"><textarea class="input" id="chat-input" rows="2" maxlength="3000" placeholder="Type a message"></textarea><div class="chat-acts"><label class="btn btn-sm file-btn">📎 Attach<input type="file" id="file-input" hidden accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label><button class="btn btn-navy btn-sm" type="submit">Send</button></div><div class="form-msg" role="status"></div></form>' : '') +
         '</div><div><div class="panel"><h3>' + (finals.length ? 'Working documents' : 'Documents') + '</h3>' + filesHtml(working, q) + '</div>' +
         '<div class="panel" style="margin-top:16px"><h3>Updates</h3><ul class="timeline">' + o.events.slice().reverse().map(function (e) { return '<li><time>' + when(e.at) + '</time>' + esc(e.message) + '</li>'; }).join('') + '</ul></div>' +

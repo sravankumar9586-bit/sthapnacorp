@@ -235,8 +235,15 @@ function platformFee(fee, pct) {
   if (!f) return 0;
   return Math.max(PLATFORM_FEE_MIN, Math.round(f * (pct == null ? PLATFORM_FEE_PCT : Number(pct)) / 100));
 }
+// An order SthapnaCorp handles itself: taken in-house from admin (no expert, commission marked 0).
+// The client pays one SthapnaCorp fee, with no separate platform fee, and there is nobody to pay out.
+function inHouse(o) {
+  return !!o && !o.provider_id && o.commission_pct != null && Number(o.commission_pct) === 0 && !['new', 'unassigned', 'assigned'].includes(o.status);
+}
+const IN_HOUSE_NAME = 'SthapnaCorp team';
 function payout(o) {
   const price = Number(o.quote_amount || 0);
+  if (inHouse(o)) return { price, pct: 0, platform_fee: 0, total: price, expert_earning: 0, in_house: true };
   const pct = o.commission_pct == null ? PLATFORM_FEE_PCT : Number(o.commission_pct);
   const fee = platformFee(price, pct);
   return { price, pct, platform_fee: fee, total: price + fee, expert_earning: price };
@@ -245,5 +252,5 @@ function payout(o) {
 module.exports = {
   ACCEPT_HOURS, OPEN, WORKING, STATUS_LABEL, SITE, OWNER, SUPPORT_PHONE,
   token, hash, clean, rupees, firstName, shortName, payments, cookie, setCookie,
-  addEvent, allocate, assignTo, suggestExperts, suggestHtml, AUTO_ASSIGN, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, maskContact, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
+  inHouse, IN_HOUSE_NAME, addEvent, allocate, assignTo, suggestExperts, suggestHtml, AUTO_ASSIGN, reassignStale, clientEmail, safeSend, orderUrl, expertCard, postMessage, markPaid, payout, platformFee, maskContact, PLATFORM_FEE_PCT, PLATFORM_FEE_MIN,
 };
