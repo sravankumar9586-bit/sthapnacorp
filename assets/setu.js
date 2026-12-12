@@ -67,8 +67,16 @@
         if (j.error) { out.innerHTML = '<p class="err-text">' + esc(j.error) + '</p>'; return; }
         var where = s.level === 'city' ? esc(p.city) : esc(p.state);
         if (!j.providers.length) {
-          out.innerHTML = '<div class="panel setu-empty"><h3>No checked provider for ' + esc(s.name) + ' in ' + where + ' yet</h3><p>We list a provider only after we have checked them, so some areas are still empty. You can ask SthapnaCorp directly instead, and we will help you.</p>' +
-            '<p><a class="btn btn-navy" href="/order">Ask SthapnaCorp</a> <a class="btn btn-line" href="/setu/join">Know a good provider? They can apply</a></p></div>';
+          out.innerHTML = '<div class="panel setu-empty"><h3>Tell us what you need for ' + esc(s.name) + ' in ' + where + '</h3>' +
+            '<p>We are still checking providers for this area. Leave your name and number and SthapnaCorp will call you within one working day to connect you with a checked provider near you, or to help you ourselves.</p>' +
+            '<form class="setu-ask" novalidate aria-label="Ask for help with ' + esc(s.name) + '"><div class="quick-row">' +
+            '<input class="input" name="name" required maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">' +
+            '<input class="input" name="mobile" type="tel" required maxlength="20" placeholder="Mobile number" autocomplete="tel" aria-label="Mobile number">' +
+            '<button class="btn btn-gold" type="submit">Call me back</button></div>' +
+            '<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>' +
+            '<p class="small muted">Mon to Sat, 10 am to 7 pm. We use your number only to help with this request.</p><div class="form-msg" role="status"></div></form>' +
+            '<p class="small"><a href="/setu/join">Run a registration or licence business? Apply to be listed</a></p></div>';
+          askForm(out.querySelector('form.setu-ask'), s, p);
           return;
         }
         out.innerHTML = '<p class="setu-count">' + j.providers.length + ' checked provider' + (j.providers.length > 1 ? 's' : '') + ' for ' + esc(s.name) + ' in ' + where + '. <a href="/setu/how-ranking">How we order this list</a></p>' +
@@ -76,6 +84,30 @@
       });
     });
     if (preset && qs('st')) f.dispatchEvent(new Event('submit', { cancelable: true }));
+  }
+  // When no checked provider covers an area yet, keep the request: it goes to SthapnaCorp's enquiries.
+  function askForm(f, s, p) {
+    if (!f) return;
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button');
+      var name = f.name.value.trim(), mobile = f.mobile.value.trim();
+      if (!name) return msg(m, 'Please enter your name.');
+      if (mobile.replace(/\D/g, '').length < 10) return msg(m, 'Please enter a 10-digit mobile number.');
+      var place = (p.city ? p.city + ', ' : '') + p.state;
+      btn.disabled = true;
+      fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        name: name, mobile: mobile, website: f.website.value, service: 'Sthapna Setu: ' + s.name,
+        message: 'Needs ' + s.name + ' in ' + place + '. No checked provider listed there yet.', page: location.pathname
+      }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.error || '');
+          msg(m, 'Thanks, ' + name.split(' ')[0] + '. We will call you on ' + mobile + ' within one working day about ' + s.name + ' in ' + place + '.', true);
+          f.reset();
+        })
+        .catch(function (err) { msg(m, (err && err.message ? err.message + ' ' : '') + 'Your request did not go through. Please call +91 86861 45656 or email sthapnacorp@gmail.com.'); })
+        .then(function () { btn.disabled = false; });
+    });
   }
   function card(x, p) {
     var link = '/setu/provider?p=' + encodeURIComponent(x.slug) + '&s=' + encodeURIComponent(p.service) + '&st=' + encodeURIComponent(p.state) + (p.city ? '&c=' + encodeURIComponent(p.city) : '');
