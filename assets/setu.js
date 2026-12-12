@@ -193,7 +193,7 @@
       demo(j);
       if (j.error) { box.innerHTML = '<p class="err-text">' + esc(j.error) + '</p>'; return; }
       var head = '<p><strong>' + esc(j.business_name) + '</strong>' + (j.status === 'paused' ? ' · <span class="pill warm">Paused: not shown to customers</span>' : '') +
-        (j.fee_per_job != null ? ' · SthapnaCorp fee: ' + money(j.fee_per_job) + ' for each accepted quote' : '') + '</p>';
+        (j.fee_per_job != null ? ' · SthapnaCorp fee: ' + money(j.fee_per_job) + ', plus GST where applicable, for each accepted quote' : '') + '</p>';
       var jobs = j.jobs.length ? j.jobs.map(function (x) { return job(x, j); }).join('') : '<p class="muted">No requests yet. We email you when a customer asks you for a quote.</p>';
       box.innerHTML = head + jobs;
       box.querySelectorAll('form[data-ref]').forEach(function (f) {

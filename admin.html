@@ -1156,7 +1156,7 @@ async function loadSetu(){
         <div><div style="font-weight:600;font-size:14px;margin-bottom:4px">Shown on the profile, and our fee</div>
           <input class="status-select" id="sp-care-${p.id}" placeholder="Customer care number" value="${esc(p.customer_care||'')}" style="width:100%;margin-bottom:6px">
           <textarea class="status-select" id="sp-addr-${p.id}" placeholder="Business address" style="width:100%;margin-bottom:6px" rows="2">${esc(p.address||'')}</textarea>
-          <input class="status-select" id="sp-fee-${p.id}" type="number" min="0" placeholder="Fee per accepted quote (₹)" value="${p.fee_per_job==null?'':esc(p.fee_per_job)}" style="width:100%;margin-bottom:6px">
+          <input class="status-select" id="sp-fee-${p.id}" type="number" min="0" placeholder="Fee per accepted quote (₹, standard 199)" value="${p.fee_per_job==null?'':esc(p.fee_per_job)}" style="width:100%;margin-bottom:6px">
           <textarea class="status-select" id="sp-notes-${p.id}" placeholder="Private notes" style="width:100%;margin-bottom:6px" rows="2">${esc(p.admin_notes||'')}</textarea>
           <button class="btn btn-ghost btn-sm" onclick="setuAct('update',{id:${p.id},customer_care:document.getElementById('sp-care-${p.id}').value,address:document.getElementById('sp-addr-${p.id}').value,fee_per_job:document.getElementById('sp-fee-${p.id}').value,admin_notes:document.getElementById('sp-notes-${p.id}').value})">Save</button>
           ${p.fees_open&&Number(p.fees_open)?`<p style="font-size:13px;margin-top:6px">Fees not yet paid: ${inr(p.fees_open)}</p>`:''}</div>

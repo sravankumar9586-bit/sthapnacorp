@@ -43,7 +43,7 @@ function request(token) {
   return { ...base, status: 'quoted', quote: QUOTE, quoted_at: D(1) };
 }
 
-const PARTNER = { business_name: PROVIDERS[0].business_name, status: 'listed', fee_per_job: 300, gst_registered: true,
+const PARTNER = { business_name: PROVIDERS[0].business_name, status: 'listed', fee_per_job: 199, gst_registered: true,
   jobs: [
     { ref: 'SETU-DEMO1', service: 'gst-registration', state: 'Karnataka', city: 'Bengaluru', status: 'new', created_at: D(0), name: 'Sample customer', details: 'Home bakery, selling online. Need GST registration.' },
     { ref: 'SETU-DEMO2', service: 'shops-establishments', state: 'Karnataka', city: 'Bengaluru', status: 'accepted', created_at: D(4), name: 'Second sample', mobile: '00000000010 (sample)', email: 'customer@example.com', details: 'Small office, 3 staff.', quote: QUOTE },
@@ -53,7 +53,7 @@ const ADMIN = {
   providers: [
     { id: 11, business_name: 'Sample applicant (pending)', contact_name: 'Applicant', email: 'applicant@example.com', mobile: '00000000020 (sample)', city: 'Pune', state: 'Maharashtra', status: 'pending', checks: {}, requested: [{ service: 'shops-establishments', state: 'Maharashtra', city: '' }], is_member: false, created_at: D(1), fee_per_job: null, coverage: [] },
     ...PROVIDERS.map((p) => ({ id: p.id, business_name: p.business_name, contact_name: 'Sample contact', email: 'provider@example.com', mobile: p.customer_care, city: p.city, state: p.state, status: 'listed',
-      checks: { identity: true, business: true, track_record: true, not_member: true, test_job: true, agreement: true }, requested: [], is_member: false, created_at: p.checked_on, fee_per_job: 300,
+      checks: { identity: true, business: true, track_record: true, not_member: true, test_job: true, agreement: true }, requested: [], is_member: false, created_at: p.checked_on, fee_per_job: 199,
       coverage: p.coverage.map((c) => ({ service: c[0], state: c[1], city: c[2] })), rating: p.rating, done: p.done })),
   ],
   requests: [{ ref: 'SETU-DEMO1', service: 'gst-registration', state: 'Karnataka', city: 'Bengaluru', status: 'quoted', business_name: PROVIDERS[0].business_name, name: 'Sample customer', created_at: D(3), fee_due: null }],

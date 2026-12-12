@@ -9,6 +9,8 @@
 const crypto = require('crypto');
 const S = require('../../assets/setu-data.js');
 const DEMO = require('./setu-demo');
+// Standard fee per accepted quote (rupees, before GST). Can be changed for one provider in the admin tab.
+const STD_FEE = 199;
 const { isAdmin } = require('./auth');
 
 const LIVE = process.env.VERCEL_ENV === 'production' || process.env.SETU_DB === '1';
@@ -218,7 +220,7 @@ async function customer(action, b) {
   const sname = svcName(r.service);
   if (action === 'accept') {
     if (r.status !== 'quoted') return { status: 409, body: { error: 'There is no quote waiting for you on this request.' } };
-    await q(`UPDATE setu_requests SET status = 'accepted', accepted_at = NOW(), fee_due = $2 WHERE id = $1`, [r.id, r.fee_per_job]);
+    await q(`UPDATE setu_requests SET status = 'accepted', accepted_at = NOW(), fee_due = $2 WHERE id = $1`, [r.id, r.fee_per_job != null ? r.fee_per_job : STD_FEE]);
     await event(r.id, 'customer', 'accepted');
     await Promise.all([
       send({ to: r.p_email, replyTo: OWNER(), subject: `Quote accepted: ${r.ref} (${sname})`,
@@ -287,7 +289,7 @@ async function partner(action, b) {
         mobile: show ? x.mobile : null, email: show ? x.email : null, quote: x.quote, fee_due: x.fee_due, fee_paid_at: x.fee_paid_at,
         rating: x.rating_status === 'shown' ? x.rating : null, review: x.rating_status === 'shown' ? x.review : null, reply: x.provider_reply };
     });
-    return { body: { business_name: p.business_name, status: p.status, fee_per_job: p.fee_per_job, gst_registered: !!p.gstin, jobs } };
+    return { body: { business_name: p.business_name, status: p.status, fee_per_job: p.fee_per_job != null ? p.fee_per_job : STD_FEE, gst_registered: !!p.gstin, jobs } };
   }
   const r = (await q('SELECT * FROM setu_requests WHERE ref = $1 AND provider_id = $2', [clean(b.ref, 20), p.id])).rows[0];
   if (!r) return { status: 404, body: { error: 'Request not found.' } };
@@ -441,7 +443,7 @@ async function admin(action, b) {
     if (p.status !== 'listed') await send({ to: p.email, replyTo: OWNER(), subject: 'You are listed on Sthapna Setu',
       html: layout('You are listed', `<p>Hi ${esc(p.contact_name.split(' ')[0])}, ${esc(p.business_name)} is now listed on Sthapna Setu.</p>
         <p>Customers send you requests through the site. You send each one a written quote with the full price, including GST where you charge it. Once a customer accepts, you get their contact details and they pay you directly.
-        SthapnaCorp charges you ${p.fee_per_job != null ? money(p.fee_per_job) : 'the agreed fee'} for each accepted quote, as set out in your provider agreement.</p>
+        SthapnaCorp charges you ${money(p.fee_per_job != null ? p.fee_per_job : STD_FEE)}, plus GST where applicable, for each accepted quote, as set out in the <a href="${SITE}/setu/terms#providers">provider terms</a>. There is no fee for requests you do not win.</p>
         <p>Keep this link private; it opens your requests:<br><a href="${link}">${link}</a></p>`) });
     return { body: { ok: true, slug, link } };
   }

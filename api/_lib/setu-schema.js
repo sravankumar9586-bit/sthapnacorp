@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS setu_providers (
   status            TEXT NOT NULL DEFAULT 'pending',
   checks            JSONB NOT NULL DEFAULT '{}',
   checked_on        DATE,
-  fee_per_job       NUMERIC(10,2),
+  fee_per_job       NUMERIC(10,2) DEFAULT 199,
   portal_key        TEXT UNIQUE,
   admin_notes       TEXT,
   terms_accepted_at TIMESTAMPTZ,
