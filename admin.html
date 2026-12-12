@@ -805,7 +805,7 @@ async function loadToday(){
     const w=o.work||{}, cl=w.checklist||{missing:0};
     const what = o.status==='accepted'?'send the quote':o.status==='quoted'?'waiting for the client to pay':(o.status==='paid'||o.status==='in_progress')?(cl.missing?cl.missing+' document'+(cl.missing>1?'s':'')+' still to come from the client':'post the next step'):'';
     return item(`<strong>${esc(o.ref)}</strong> · ${esc(o.service)} for ${esc(o.name)}`, what+(o.eta?' · expected '+dmy(o.eta):''), `<button class="btn btn-navy btn-sm" onclick="openWork(${Number(o.id)})">Work on it</button>`, o.status==='accepted');
-  }))]);
+  })]);
   const payouts=os.filter(o=>o.status==='completed'&&o.payment_status==='paid'&&!o.in_house&&o.payout_status!=='paid');
   if(payouts.length) groups.push(['Experts to pay', payouts.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${inr(o.money.expert_earning)} to ${esc(o.provider_name||'expert')}`, 'completed '+ago(o.completed_at||o.created_at)+' ago', go('orders','Open order')))]);
 

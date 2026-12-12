@@ -205,7 +205,7 @@
       a: [] },
 
     // ── State and local licences ──
-    'shops-and-establishments-registration': { g: 'licences', b: 'Shops, offices, restaurants and other commercial establishments, under your state's shops law. Often asked for when opening a current account.',
+    'shops-and-establishments-registration': { g: 'licences', b: 'Shops, offices, restaurants and other commercial establishments, under your state\'s shops law. Often asked for when opening a current account.',
       a: [['ghmc-trade-licence', 'your municipality also needs a trade licence for your premises']] },
     'ghmc-trade-licence': { g: 'licences', b: 'Businesses whose municipality, such as GHMC in Hyderabad, needs a trade licence for their premises. Usually renewed every year.',
       a: [['shops-and-establishments-registration', 'you also need the labour department registration']] },
