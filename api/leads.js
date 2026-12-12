@@ -24,6 +24,8 @@ module.exports = async function (req, res) {
       if (!lead.name) return res.status(400).json({ error: 'Please enter your name.' });
       if (lead.mobile.replace(/\D/g, '').length < 10) return res.status(400).json({ error: 'Please enter a 10-digit mobile number.' });
       if (lead.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(lead.email)) return res.status(400).json({ error: 'Please check the email address.' });
+      // Previews share the production database: check the form, but save and send nothing.
+      if (process.env.VERCEL_ENV !== 'production') return res.status(200).json({ ok: true, demo: true });
 
       // Save to the database, but never lose a lead if the database is unavailable: email it instead.
       let id = null;

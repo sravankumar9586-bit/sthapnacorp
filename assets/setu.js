@@ -425,7 +425,8 @@
           if (!res.ok) throw new Error(res.j.error || '');
           f.innerHTML = '<h2 class="setu-h" style="margin-top:0">Thanks, ' + esc(name.split(' ')[0]) + '. Your request is in.</h2>' +
             '<p>We will call you on ' + esc(mobile) + ' within one working day (Mon to Sat, 10 am to 7 pm) about ' + lic.length + ' licence' + (lic.length > 1 ? 's' : '') + ' in ' + esc(place) + ': ' + esc(lic.join(', ')) + '.</p>' +
-            '<p>Want a reminder before any of them expires? <a href="/setu/renewal-reminders">Set a free renewal reminder</a>.</p>';
+            '<p>Want a reminder before any of them expires? <a href="/setu/renewal-reminders">Set a free renewal reminder</a>.</p>' +
+            (res.j.demo ? '<p class="small muted">Preview: nothing was saved or sent.</p>' : '');
         })
         .catch(function (err) { btn.disabled = false; msg(m, (err && err.message ? err.message + ' ' : '') + 'Your request did not go through. Please call +91 86861 45656 or email sthapnacorp@gmail.com.'); });
     });
