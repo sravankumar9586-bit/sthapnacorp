@@ -757,11 +757,11 @@ textarea.input{min-height:104px;resize:vertical}
 .setu-admin-p{border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;background:var(--white)}
 
 /* Home: two ways we help (SthapnaCorp work and Sthapna Setu) */
-.paths{padding:40px 0 8px}
-.paths-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.path-card{display:flex;flex-direction:column;gap:10px;padding:26px 28px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--shadow-sm)}
-.path-card h2{font-size:22px;margin:4px 0 0}
-.path-card p{color:var(--ink2);font-size:15px;flex:1}
-.path-setu{background:var(--goldlt);border-color:#F3DFA6}
-.path-ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
-@media (max-width:760px){.paths{padding-top:28px}.paths-grid{grid-template-columns:minmax(0,1fr);gap:14px}.path-card{padding:20px}.path-ctas .btn{flex:1 1 auto}}
+.ways{padding:40px 0 8px}
+.ways-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.way-card{display:flex;flex-direction:column;gap:10px;padding:26px 28px;background:var(--white);border:1px solid var(--line);border-radius:var(--r-xl);box-shadow:var(--shadow-sm)}
+.way-card h2{font-size:22px;margin:4px 0 0}
+.way-card p{color:var(--ink2);font-size:15px;flex:1}
+.way-setu{background:var(--goldlt);border-color:#F3DFA6}
+.way-ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+@media (max-width:760px){.ways{padding-top:28px}.ways-grid{grid-template-columns:minmax(0,1fr);gap:14px}.way-card{padding:20px}.way-ctas .btn{flex:1 1 auto}}
