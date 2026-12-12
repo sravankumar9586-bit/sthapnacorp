@@ -197,6 +197,22 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS milestone TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS eta DATE;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS docs_status JSONB;
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS profile JSONB;
+CREATE TABLE IF NOT EXISTS licence_reminders (
+  id          SERIAL PRIMARY KEY,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  name        TEXT NOT NULL,
+  email       TEXT NOT NULL,
+  mobile      TEXT,
+  licence     TEXT NOT NULL,
+  label       TEXT NOT NULL,
+  state       TEXT,
+  city        TEXT,
+  expires_on  DATE NOT NULL,
+  token       TEXT NOT NULL UNIQUE,
+  active      BOOLEAN NOT NULL DEFAULT TRUE,
+  sent_days   INT[] NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS licence_reminders_due ON licence_reminders (expires_on) WHERE active;
 `;
 const MIGRATE_V2 = process.env.VERCEL_ENV === 'production';
 

@@ -360,6 +360,13 @@ tbody tr:last-child td{border-bottom:none}
         <tbody id="subs-tbody"></tbody>
       </table></div>
       <div class="empty-state" id="subs-empty" hidden><div class="empty-title">No subscribers yet</div></div></div>
+      <h2 style="font-size:20px;color:var(--navy);margin:28px 0 4px">Licence renewal reminders</h2>
+      <p style="font-size:14px;color:var(--ink3);margin:0 0 10px">From the free reminder page on Sthapna Setu. Each person is emailed 60, 30 and 7 days before their licence expires; soonest first.</p>
+      <div class="table-wrap"><div style="overflow-x:auto"><table>
+        <thead><tr><th>Expires</th><th>Licence</th><th>Where</th><th>Name</th><th>Email</th><th>Mobile</th><th>Sent</th><th>Active</th></tr></thead>
+        <tbody id="lrem-tbody"></tbody>
+      </table></div>
+      <div class="empty-state" id="lrem-empty" hidden><div class="empty-title">No licence reminders yet</div></div></div>
     </div>
 
     <div id="tab-dues" hidden>
@@ -879,7 +886,7 @@ function showTab(t){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
   if(t==='today') loadToday().catch(e=>alert('Could not load Today: '+e.message));
   if(t==='leads') loadLeads().catch(e=>alert('Could not load enquiries: '+e.message));
-  if(t==='subs') loadSubs().catch(e=>alert('Could not load subscribers: '+e.message));
+  if(t==='subs') { loadSubs().catch(e=>alert('Could not load subscribers: '+e.message)); loadLicenceReminders().catch(e=>console.error('licence reminders:', e.message)); }
   if(t==='orders') loadOrders().catch(e=>alert('Could not load orders: '+e.message));
   if(t==='menu') loadMenu().catch(e=>alert('Could not load services: '+e.message));
   if(t==='pros') loadPros().catch(e=>alert('Could not load professionals: '+e.message));
@@ -981,6 +988,22 @@ async function loadSubs(){
       <td>${s.active?'<span class="badge badge-paid">Active</span>':'<span class="badge badge-unpaid">Unsubscribed</span>'}</td>
     </tr>`;
   }).join('');
+}
+async function loadLicenceReminders(){
+  const r = await fetch('/api/subscribe?kind=licence', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const rows = await r.json();
+  document.getElementById('lrem-empty').hidden = rows.length>0;
+  document.getElementById('lrem-tbody').innerHTML = rows.map(x=>`<tr style="cursor:default">
+      <td class="mono" style="font-size:12px">${esc(new Date(x.expires_on+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</td>
+      <td style="font-weight:600">${esc(x.label)}</td>
+      <td style="font-size:13px">${esc([x.city,x.state].filter(Boolean).join(', ')||'—')}</td>
+      <td>${esc(x.name)}</td>
+      <td><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></td>
+      <td>${x.mobile?`<a href="${esc(waLink(x.mobile))}" target="_blank" rel="noopener">${esc(x.mobile)}</a>`:'—'}</td>
+      <td style="font-size:13px">${esc((x.sent_days||[]).map(d=>d+' days').join(', ')||'—')}</td>
+      <td>${x.active?'<span class="badge badge-paid">Active</span>':'<span class="badge badge-unpaid">Stopped</span>'}</td>
+    </tr>`).join('');
 }
 async function runReminders(){
   if(!confirm('Send all reminders that are due today?')) return;

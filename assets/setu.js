@@ -41,7 +41,7 @@
     var f = $('#setu-find'); if (!f) return;
     var preset = f.getAttribute('data-service') || qs('s');
     f.service.innerHTML = opts(SVC_OPTS, preset, 'Choose a registration or licence');
-    f.state.innerHTML = opts(S.STATES, qs('st'), 'Choose your state');
+    f.state.innerHTML = opts(S.STATES, qs('st') || f.getAttribute('data-state') || '', 'Choose your state');
     if (qs('c')) f.city.value = qs('c');
     function hint() {
       var s = S.service(f.service.value), h = $('#setu-level');
@@ -358,10 +358,120 @@
     });
   }
 
+  // ----- Licence finder: what a business usually needs, and one request for all of it -----
+  var NO_PT = ['Delhi', 'Uttar Pradesh', 'Rajasthan', 'Haryana'];
+  var PACK = [
+    { key: 'shops-establishments', acts: ['place'], why: 'Every shop, office or godown registers (or gives intimation) under the state shops Act.' },
+    { key: 'trade-licence', acts: ['place'], why: 'Issued by your city or local body for the premises.' },
+    { key: 'gst-registration', acts: ['goods'], why: 'Above the turnover limit, when selling goods across states, or on online marketplaces.' },
+    { key: 'professional-tax', acts: ['staff'], why: 'Employers deduct it from salaries in states that levy it.' },
+    { key: 'epf-esic-registration', acts: ['staff'], why: 'EPF from 20 employees and ESIC from 10, or earlier by choice.' },
+    { key: 'labour-licences', acts: ['factory', 'build'], why: 'Contract labour licence, building workers (BOCW) registration, or registration under the new labour codes.' },
+    { key: 'fssai-registration', acts: ['food'], why: 'Basic registration, state licence or central licence, by turnover.' },
+    { key: 'iec-registration', acts: ['trade'], why: 'Needed to import or export, and updated every year.' },
+    { key: 'drug-licence', acts: ['medicine'], why: 'Retail or wholesale licence from the state drugs control department.' },
+    { key: 'pollution-consent', acts: ['factory'], why: 'Consent to establish and consent to operate from the state pollution board.' },
+    { key: 'fire-noc', acts: ['factory', 'building'], why: 'Buildings above the height or size your state sets, and places with many visitors.' },
+    { key: 'peso-licence', acts: ['fuel'], why: 'Storing petroleum, gas cylinders or explosives above the set quantities.' },
+  ];
+  function packPage() {
+    var f = $('#setu-pack'); if (!f) return;
+    var list = $('#pack-list'), unticked = {};
+    f.elements.state.innerHTML = opts(S.STATES, qs('st'), 'Choose your state');
+    if (qs('c')) f.elements.city.value = qs('c');
+    function draw() {
+      var acts = [].slice.call(f.querySelectorAll('input[name=act]:checked')).map(function (i) { return i.value; });
+      var st = f.elements.state.value;
+      var rows = PACK.filter(function (p) {
+        if (p.key === 'professional-tax' && NO_PT.indexOf(st) !== -1) return false;
+        if (p.key === 'shops-establishments' && st === 'Delhi') return false;
+        return p.acts.some(function (a) { return acts.indexOf(a) !== -1; });
+      });
+      list.innerHTML = rows.length ? rows.map(function (p) {
+        var sv = S.service(p.key), href = '/setu/' + p.key + (st ? '?st=' + encodeURIComponent(st) : '');
+        return '<li><label class="pack-item"><input type="checkbox" name="lic" value="' + p.key + '"' + (unticked[p.key] ? '' : ' checked') + '>' +
+          '<span><strong>' + esc(sv.name) + '</strong> <a class="small" href="' + href + '">About it</a><span class="why">' + esc(p.why) + '</span></span></label></li>';
+      }).join('') : '<li class="muted">Tick what your business does above to see the list.</li>';
+      [].forEach.call(list.querySelectorAll('input[name=lic]'), function (i) {
+        i.addEventListener('change', function () { unticked[i.value] = !i.checked; });
+      });
+      var h = $('#pack-hint');
+      var notes = [];
+      if (st === 'Delhi' && acts.indexOf('place') !== -1) notes.push('Delhi is not issuing new shop registrations, so that is left out.');
+      if (st && NO_PT.indexOf(st) !== -1 && acts.indexOf('staff') !== -1) notes.push(st + ' does not levy professional tax, so it is left out.');
+      if (h) h.textContent = notes.concat(['Untick any you already have.']).join(' ');
+    }
+    [].forEach.call(f.querySelectorAll('input[name=act]'), function (i) { i.addEventListener('change', draw); });
+    f.elements.state.addEventListener('change', draw);
+    draw();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button[type=submit]');
+      var lic = [].slice.call(f.querySelectorAll('input[name=lic]:checked')).map(function (i) { return S.service(i.value).name; });
+      var name = f.elements.name.value.trim(), mobile = f.elements.mobile.value.trim(), email = f.elements.email.value.trim();
+      if (!lic.length) return msg(m, 'Tick at least one licence.');
+      if (!f.elements.state.value) return msg(m, 'Choose your state.');
+      if (!name) return msg(m, 'Please enter your name.');
+      if (mobile.replace(/\D/g, '').length < 10) return msg(m, 'Please enter a 10-digit mobile number.');
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return msg(m, 'Please check the email address.');
+      var place = (f.elements.city.value.trim() ? f.elements.city.value.trim() + ', ' : '') + f.elements.state.value;
+      var acts = [].slice.call(f.querySelectorAll('input[name=act]:checked')).map(function (i) { return i.parentNode.textContent.trim(); });
+      btn.disabled = true; msg(m, 'Sending…', true);
+      fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        name: name, mobile: mobile, email: email, website: f.elements.website.value, service: 'Sthapna Setu: licence pack (' + lic.length + ')',
+        message: 'Licence finder request for ' + place + '.\nLicences: ' + lic.join('; ') + '.\nBusiness: ' + acts.join('; ') + '.', page: location.pathname
+      }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.error || '');
+          f.innerHTML = '<h2 class="setu-h" style="margin-top:0">Thanks, ' + esc(name.split(' ')[0]) + '. Your request is in.</h2>' +
+            '<p>We will call you on ' + esc(mobile) + ' within one working day (Mon to Sat, 10 am to 7 pm) about ' + lic.length + ' licence' + (lic.length > 1 ? 's' : '') + ' in ' + esc(place) + ': ' + esc(lic.join(', ')) + '.</p>' +
+            '<p>Want a reminder before any of them expires? <a href="/setu/renewal-reminders">Set a free renewal reminder</a>.</p>';
+        })
+        .catch(function (err) { btn.disabled = false; msg(m, (err && err.message ? err.message + ' ' : '') + 'Your request did not go through. Please call +91 86861 45656 or email sthapnacorp@gmail.com.'); });
+    });
+  }
+
+  // ----- Free licence renewal reminders -----
+  function remindPage() {
+    var f = $('#setu-remind'); if (!f) return;
+    f.elements.licence.innerHTML = opts(SVC_OPTS.concat([['other', 'Another licence']]), qs('s'), 'Choose the licence');
+    f.elements.state.innerHTML = opts(S.STATES, qs('st'), 'Choose your state');
+    var now = new Date(Date.now() + 5.5 * 3600e3), min = now.toISOString().slice(0, 10);
+    f.elements.expires.min = min;
+    function other() { var w = $('#r-label-wrap'); w.hidden = f.elements.licence.value !== 'other'; f.elements.label.required = !w.hidden; }
+    f.elements.licence.addEventListener('change', other); other();
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button[type=submit]');
+      if (!f.elements.licence.value) return msg(m, 'Choose the licence.');
+      if (f.elements.licence.value === 'other' && !f.elements.label.value.trim()) return msg(m, 'Please say which licence this is.');
+      if (!f.elements.expires.value) return msg(m, 'Please enter the date your licence expires.');
+      if (f.elements.expires.value < min) return msg(m, 'That date has passed. If your licence has already expired, ask for help with the renewal instead.');
+      if (!f.elements.name.value.trim()) return msg(m, 'Please enter your name.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.elements.email.value.trim())) return msg(m, 'Please check the email address.');
+      btn.disabled = true; msg(m, 'Saving…', true);
+      fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        kind: 'licence', licence: f.elements.licence.value, label: f.elements.label.value, expires: f.elements.expires.value, state: f.elements.state.value, city: f.elements.city.value,
+        name: f.elements.name.value, email: f.elements.email.value, mobile: f.elements.mobile.value, website: f.elements.website.value
+      }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          btn.disabled = false;
+          if (!res.ok) return msg(m, res.j.error || 'Something went wrong. Please try again.');
+          var label = f.elements.licence.value === 'other' ? f.elements.label.value.trim() : S.service(f.elements.licence.value).name;
+          var d = new Date(f.elements.expires.value + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+          msg(m, 'Done. We will email ' + f.elements.email.value.trim() + ' 60, 30 and 7 days before your ' + label + ' expires on ' + d + '.' + (res.j.demo ? ' (Preview: nothing was saved.)' : ' You can add another licence now.'), true);
+          f.elements.licence.value = ''; f.elements.label.value = ''; f.elements.expires.value = ''; other();
+        })
+        .catch(function () { btn.disabled = false; msg(m, 'Your reminder did not go through. Please try again, or email sthapnacorp@gmail.com.'); });
+    });
+  }
+
   if (page === 'hub' || page === 'service') finder();
   if (page === 'provider') profile();
   if (page === 'request') requestPage();
   if (page === 'partner') partnerPage();
   if (page === 'join') joinPage();
   if (page === 'complaints') complaintsPage();
+  if (page === 'pack') packPage();
+  if (page === 'remind') remindPage();
 })();

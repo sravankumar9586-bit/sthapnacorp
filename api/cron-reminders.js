@@ -101,6 +101,11 @@ module.exports = async function (req, res) {
     }
   }
 
+  // Free licence renewal reminders: 60, 30 and 7 days before the expiry date the person gave.
+  const licence = await licenceReminders(today).catch((err) => { console.error('licence reminders failed:', err.message); return { sent: [], failed: 0 }; });
+  emails += licence.sent.length; failures += licence.failed;
+  for (const l of licence.sent) digest.push(`Licence renewal: ${l}`);
+
   if (digest.length) {
     await mail.send({
       to: process.env.NOTIFY_EMAIL || process.env.SMTP_USER,
@@ -111,6 +116,44 @@ module.exports = async function (req, res) {
 
   return res.status(200).json({ ok: true, subscribers: subs.length, emails, failures, announcements: watched, date: D.iso(today) });
 };
+
+async function licenceReminders(today) {
+  const out = { sent: [], failed: 0 };
+  if (process.env.VERCEL_ENV !== 'production') return out;
+  const t = D.iso(today);
+  const rows = (await query(`SELECT id, name, email, licence, label, state, city, expires_on::text AS exp, token, sent_days,
+      (expires_on - $1::date) AS days FROM licence_reminders WHERE active AND expires_on >= $1::date AND expires_on <= $1::date + 60`, [t])).rows;
+  const e = mail.esc;
+  for (const r of rows) {
+    const w = dueWindow([60, 30, 7], r.days);
+    if (w == null || (r.sent_days || []).includes(w)) continue;
+    // Just above the next reminder (say 31 days left): wait for it rather than send two emails on consecutive days.
+    const next = [30, 7].filter((l) => l < w).sort((a, b) => b - a)[0];
+    if (next != null && r.days - next <= 3) continue;
+    const claimed = await query('UPDATE licence_reminders SET sent_days = array_append(sent_days, $2) WHERE id = $1 AND NOT ($2 = ANY(sent_days)) RETURNING id', [r.id, w]);
+    if (!claimed.rows.length) continue;
+    const when = new Date(r.exp + 'T00:00:00Z').toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const qs = [r.state ? 'st=' + encodeURIComponent(r.state) : '', r.city ? 'c=' + encodeURIComponent(r.city) : ''].filter(Boolean).join('&');
+    const link = r.licence !== 'other' ? `${SITE}/setu/${r.licence}${qs ? '?' + qs : ''}#results` : `${SITE}/setu`;
+    try {
+      await mail.send({
+        to: r.email,
+        subject: `${r.label} expires on ${when} (${r.days} day${r.days === 1 ? '' : 's'})`,
+        html: mail.layout('Time to renew', `
+          <p>Hi ${e(String(r.name).split(' ')[0])}, your <strong>${e(r.label)}</strong>${r.state ? ' in ' + e(r.city ? r.city + ', ' + r.state : r.state) : ''} expires on <strong>${when}</strong>, ${r.days} day${r.days === 1 ? '' : 's'} from today.</p>
+          <p>Renewing early avoids late fees and keeps your business covered.</p>
+          <p style="margin-top:18px"><a href="${link}" style="display:inline-block;background:#0D1B3E;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:bold">Get quotes for the renewal</a></p>
+          <p style="font-size:13px;color:#7E786F">You asked for this reminder on sthapnacorp.com. <a href="${SITE}/api/subscribe?lunsub=${r.token}" style="color:#7E786F">Stop this reminder</a></p>`),
+      });
+      out.sent.push(`${r.name} <${r.email}>: ${r.label} expires ${when}`);
+    } catch (err) {
+      out.failed++;
+      console.error('licence reminder failed for', r.id, err.message);
+      await query('UPDATE licence_reminders SET sent_days = array_remove(sent_days, $2) WHERE id = $1', [r.id, w]);
+    }
+  }
+  return out;
+}
 
 function waLink(mobile) {
   const d = String(mobile || '').replace(/\D/g, '');

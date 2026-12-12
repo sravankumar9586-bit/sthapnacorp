@@ -57,6 +57,12 @@
     <div class="crumbs"><a href="/">Home</a> / Services</div>
     <h1>All services</h1>
     <p class="lede"><span data-svc-count>113</span> secretarial, compliance, registration and licensing services for companies, LLPs, firms and non-profits. Pick what you need, open <strong>Is this right for me?</strong> on any service, or <a href="/choose">compare your options</a> side by side.</p>
+    <form class="svc-search" role="search" style="margin-top:18px" action="/services" method="get">
+      <label for="svc-q" class="hp">Search services</label>
+      <input class="input" id="svc-q" name="q" type="search" placeholder="Search, for example GST, shop act or trademark" maxlength="80" autocomplete="off">
+      <button class="btn btn-navy" type="submit">Search</button>
+    </form>
+    <div id="svc-results" aria-live="polite"></div>
   </div>
 </section>
 <nav class="cat-nav" aria-label="Service groups"><div class="wrap"><a href="#register">Start a business</a><a href="#annual">Annual compliance</a><a href="#changes">Corporate changes</a><a href="#fema">FEMA, RBI &amp; funding</a><a href="#exit">Revival, restructuring &amp; closure</a><a href="#tax">GST, income tax &amp; payroll</a><a href="#licences">Registrations &amp; licences</a><a href="#telangana">State and local licences</a><a href="#ip">Trademarks &amp; IP</a><a href="#legal">Legal drafting &amp; advisory</a></div></nav>
@@ -999,5 +1005,6 @@
 <script src="/assets/deadlines.js"></script>
 <script src="/assets/catalogue.js"></script>
 <script src="/assets/site.js"></script>
+<script src="/assets/search.js"></script>
 </body>
 </html>
