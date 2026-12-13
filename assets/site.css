@@ -790,9 +790,9 @@ textarea.input{min-height:104px;resize:vertical}
 .page-hero #svc-results{margin-top:10px;color:rgba(255,255,255,.85)}.page-hero #svc-results a{color:var(--gold2);text-decoration:underline}
 
 /* footer link rows (state licences, city pages) */
-.foot-links{margin-top:30px;font-size:13.5px;line-height:2;color:rgba(255,255,255,.45)}
-.foot-links+.foot-links{margin-top:6px}
-.foot-links span{margin-right:10px}
-.foot-links a{color:rgba(255,255,255,.66);text-decoration:none;margin-right:14px;white-space:nowrap}
+.foot-links{margin-top:30px;font-size:13.5px;line-height:1.6;color:rgba(255,255,255,.45);display:flex;flex-wrap:wrap;gap:6px 16px;min-width:0}
+.foot-links+.foot-links{margin-top:14px}
+.foot-links span{flex-basis:100%}
+.foot-links a{color:rgba(255,255,255,.66);text-decoration:none;white-space:nowrap}
 .foot-links a:hover{color:#fff}
 .app-bar a .i svg{width:21px;height:21px;display:block}
