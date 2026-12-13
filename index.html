@@ -24,7 +24,7 @@
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
-<script>(function(){var h=location.hash;if(/^#(health-check|calendar|late-fee)$/.test(h))location.replace("/tools"+location.search+h);})();</script>
+<script>(function(){function go(){var h=location.hash;if(/^#(health-check|calendar|late-fee)$/.test(h))location.replace("/tools"+location.search+h);}go();addEventListener("hashchange",go);})();</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
