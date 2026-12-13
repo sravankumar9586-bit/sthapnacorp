@@ -76,7 +76,7 @@
   // ── app bar on phones + installable app ──
   if (!document.querySelector('.app-bar')) {
     var here = location.pathname.replace(/\/$/, '') || '/';
-    var items = [['/', '🏠', 'Home'], ['/services', '🗂️', 'Services'], ['/order', '➕', 'Request'], ['/my', '📋', 'My requests']];
+    var items = [['/', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>', 'Home'], ['/services', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>', 'Services'], ['/order', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>', 'Request'], ['/my', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>', 'My requests']];
     var barEl = document.createElement('nav');
     barEl.className = 'app-bar';
     barEl.setAttribute('aria-label', 'App');
