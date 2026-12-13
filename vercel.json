@@ -53,7 +53,7 @@
     },
     {
       "source": "/reminders",
-      "destination": "/?utm_source=reminders#calendar",
+      "destination": "/tools?utm_source=reminders#calendar",
       "permanent": false
     },
     {

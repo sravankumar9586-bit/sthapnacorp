@@ -24,6 +24,7 @@
 <link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/assets/site.css">
+<script>(function(){var h=location.hash;if(/^#(health-check|calendar|late-fee)$/.test(h))location.replace("/tools"+location.search+h);})();</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -186,7 +187,7 @@
     <a class="logo" href="/" aria-label="SthapnaCorp home"><span class="logo-mark"><i></i><i></i><i></i><b></b></span><span class="logo-name">SthapnaCorp</span></a>
     <nav class="nav" aria-label="Main">
       <a href="/services">Services</a>
-      <a href="/#health-check">Free tools</a>
+      <a href="/tools">Free tools</a>
       <a href="/setu">Sthapna Setu</a>
       <a href="/partners">Expert Network</a>
       <a href="/about">About</a>
@@ -202,29 +203,50 @@
 </header>
 
 <main>
-<section class="hero">
+<section class="ph-hero">
   <div class="wrap">
-    <div class="hero-main">
-      <div class="eyebrow">Company registration &amp; compliance · All of India</div>
-      <h1>Your Business. Our Compliance. <em>One Platform.</em></h1>
-      <p class="lede">Register your company or LLP, keep every ROC filing on time, and get GST, trademarks, licences and FEMA work done through one platform. You get a written quote before any work starts.</p>
-      <div class="hero-ctas">
-        <a class="btn btn-gold btn-lg" href="/order">Get a Quote</a>
-        <a class="btn btn-line-light btn-lg" href="/services">Explore Services</a>
+    <h1>Company registration, licences and filings, anywhere in India</h1>
+    <form class="ph-search" id="ph-search" action="/services" method="get" role="search" autocomplete="off">
+      <label class="ph-search-label" for="ph-q">What do you need?</label>
+      <div class="ph-search-row">
+        <svg class="ph-search-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input class="ph-q" id="ph-q" name="q" type="search" maxlength="80" placeholder="For example: GST registration, FSSAI, company registration" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ph-sugg" enterkeyhint="search">
+        <button class="btn btn-gold" type="submit">Search</button>
       </div>
-      <ul class="hero-points">
-        <li>Written quote before any work starts</li>
-        <li>Government fees at actuals, shown separately</li>
-        <li>Reply within one working day</li>
-        <li>Companies and LLPs in every state</li>
-      </ul>
-      <p class="hero-pro"><a href="/partners">Are you a professional? Join the Expert Network →</a></p>
+      <ul class="ph-sugg" id="ph-sugg" role="listbox" hidden></ul>
+    </form>
+    <div class="ph-popular"><span>Popular:</span><a href="/setu/gst-registration">GST registration</a><a href="/services/company-registration">Company registration</a><a href="/setu/fssai-registration">FSSAI licence</a><a href="/services/trademark-registration">Trademark</a><a href="/services/private-limited-annual-compliance">Annual ROC filing</a><a href="/setu/shops-establishments">Shop act</a></div>
+    <ul class="ph-trust">
+      <li>Written quote before any work starts</li>
+      <li>Reply within one working day</li>
+      <li>Companies and businesses in every state</li>
+    </ul>
+  </div>
+</section>
+
+<section class="ph-tiles-sec" id="services" aria-labelledby="ph-services-h">
+  <div class="wrap">
+    <div class="ph-head"><h2 id="ph-services-h">Our services</h2><a href="/services">See all <span data-svc-count>113</span> services →</a></div>
+    <div class="ph-tiles">
+      <div class="ph-tile"><h3><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg></span>Register a business</h3><ul><li><a href="/services/company-registration">Private limited company</a></li><li><a href="/services/llp-registration">LLP registration</a></li><li><a href="/services/opc-registration">One person company</a></li><li><a href="/services/section-8-company-registration">Section 8 company</a></li><li><a href="/services/udyam-msme-registration">Udyam (MSME) registration</a></li><li><a href="/services/trademark-registration">Trademark for your brand</a></li></ul><div class="ph-tile-foot"><a href="/services#register">All registrations</a><a href="/choose#structure">Which one suits me?</a></div></div>
+      <div class="ph-tile ph-setu"><span class="ph-tag">Sthapna Setu</span><h3><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span>Licences and registrations</h3><ul><li><a href="/setu/gst-registration">GST registration</a></li><li><a href="/setu/fssai-registration">FSSAI food licence</a></li><li><a href="/setu/shops-establishments">Shop act registration</a></li><li><a href="/setu/trade-licence">Trade licence</a></li><li><a href="/setu/iec-registration">Import Export Code</a></li><li><a href="/setu/fire-noc">Fire NOC</a></li></ul><div class="ph-tile-foot"><a href="/setu">All 12 licences</a><a href="/setu/licence-finder">Which licences do I need?</a></div></div>
+      <div class="ph-tile"><h3><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></span>Annual filings</h3><ul><li><a href="/services/private-limited-annual-compliance">Private company annual filing</a></li><li><a href="/services/llp-annual-compliance">LLP annual filing</a></li><li><a href="/services/overdue-roc-filings">Overdue ROC filings</a></li><li><a href="/services/commencement-of-business-inc-20a">INC-20A commencement of business</a></li><li><a href="/annual-filing-deadline">AOC-4 and MGT-7 due dates</a></li><li><a href="/guides/compliance-calendar-2026-27">All due dates, FY 2026-27</a></li></ul><div class="ph-tile-foot"><a href="/services#annual">All annual filings</a></div></div>
+      <div class="ph-tile"><h3><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>Changes to your company</h3><ul><li><a href="/services/add-remove-director">Add or remove a director</a></li><li><a href="/services/increase-authorised-capital">Increase authorised capital</a></li><li><a href="/services/registered-office-change">Change registered office</a></li><li><a href="/services/fema-share-allotment">Share allotment and FEMA</a></li><li><a href="/services/close-company-strike-off">Close a company</a></li></ul><div class="ph-tile-foot"><a href="/services#changes">All changes</a><a href="/services#exit">Revival and closure</a></div></div>
+      <div class="ph-tile ph-cols"><h3><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg></span>Licences by state</h3><ul><li><a href="/setu/andhra-pradesh">Andhra Pradesh</a></li><li><a href="/setu/delhi">Delhi</a></li><li><a href="/setu/gujarat">Gujarat</a></li><li><a href="/setu/karnataka">Karnataka</a></li><li><a href="/setu/maharashtra">Maharashtra</a></li><li><a href="/setu/tamil-nadu">Tamil Nadu</a></li><li><a href="/setu/telangana">Telangana</a></li><li><a href="/setu/uttar-pradesh">Uttar Pradesh</a></li><li><a href="/setu/west-bengal">West Bengal</a></li></ul><div class="ph-tile-foot"><a href="/setu">Find a checked provider</a></div></div>
+      <div class="ph-tile"><h3><span class="ph-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span>Free tools</h3><ul><li><a href="/tools#health-check">Compliance health check</a></li><li><a href="/tools#calendar">Compliance calendar and reminders</a></li><li><a href="/tools#late-fee">Late fee calculator</a></li><li><a href="/setu/licence-finder">Licence finder</a></li><li><a href="/setu/renewal-reminders">Licence renewal reminders</a></li><li><a href="/guides/dir-3-kyc-2026">DIR-3 KYC new rules</a></li></ul><div class="ph-tile-foot"><a href="/tools">All free tools</a></div></div>
     </div>
-    <aside class="hero-card" aria-label="Request a call back">
-      <span class="badge-live">Mon–Sat, 10 am – 7 pm IST</span>
-      <h2>Get a free call back</h2>
-      <p class="hc-sub">Leave your name and number. We call within one working day with the next steps and a written quote.</p>
-      <form class="lead-form quick-form" novalidate aria-label="Request a call back">
+  </div>
+</section>
+
+<section class="ph-help" id="contact" aria-labelledby="ph-help-h">
+  <div class="wrap">
+    <div class="ph-help-box">
+      <div class="ph-help-text">
+        <h2 id="ph-help-h">Not sure what you need?</h2>
+        <p>Leave your name and number. We call within one working day, Monday to Saturday, 10 am to 7 pm, and send a written quote. No obligation.</p>
+        <div class="ph-help-alt"><a class="btn btn-wa" data-wa="Hi SthapnaCorp, I need help with a compliance matter."><svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C8.3 2 2 8.3 2 16c0 2.4.6 4.7 1.8 6.8L2 30l7.4-1.8C11.4 29.4 13.6 30 16 30c7.7 0 14-6.3 14-14S23.7 2 16 2zm7.5 19.7c-.3.9-1.8 1.7-2.5 1.8-.6.1-1.4.1-2.3-.2-2.8-1-5.9-3.9-7.2-6.6-.7-1.5-.5-2.8.1-3.7.3-.4.6-.6 1-.6h.7c.3 0 .5.1.7.6l1.1 2.6c.2.4 0 .8-.2 1l-.4.5c-.2.2-.2.5 0 .7.7 1.1 1.7 2 2.9 2.6.3.1.5.1.7-.1l.7-.8c.2-.2.5-.3.8-.1l2.5 1.2c.4.2.6.4.6.8 0 .2 0 .5-.2 1.3z"/></svg>WhatsApp</a><a class="btn" href="tel:+918686145656">Call +91 86861 45656</a><a class="btn" href="/order">Get a written quote</a></div>
+      </div>
+      <form class="lead-form quick-form ph-quick" novalidate aria-label="Request a call back">
         <div class="quick-row">
           <input class="input" name="name" required maxlength="100" placeholder="Your name" autocomplete="name" aria-label="Your name">
           <input class="input" name="mobile" type="tel" required maxlength="20" placeholder="Mobile number" autocomplete="tel" aria-label="Mobile number">
@@ -235,371 +257,18 @@
         <div class="quick-note">No obligation. Prefer to talk now? Call <a href="tel:+918686145656">+91 86861 45656</a>.</div>
         <div class="form-msg" role="status"></div>
       </form>
-      <div class="card-alt"><a class="btn btn-wa" data-wa="Hi SthapnaCorp, I need help with a compliance matter."><svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2C8.3 2 2 8.3 2 16c0 2.4.6 4.7 1.8 6.8L2 30l7.4-1.8C11.4 29.4 13.6 30 16 30c7.7 0 14-6.3 14-14S23.7 2 16 2zm7.5 19.7c-.3.9-1.8 1.7-2.5 1.8-.6.1-1.4.1-2.3-.2-2.8-1-5.9-3.9-7.2-6.6-.7-1.5-.5-2.8.1-3.7.3-.4.6-.6 1-.6h.7c.3 0 .5.1.7.6l1.1 2.6c.2.4 0 .8-.2 1l-.4.5c-.2.2-.2.5 0 .7.7 1.1 1.7 2 2.9 2.6.3.1.5.1.7-.1l.7-.8c.2-.2.5-.3.8-.1l2.5 1.2c.4.2.6.4.6.8 0 .2 0 .5-.2 1.3z"/></svg>WhatsApp</a><a class="btn" href="tel:+918686145656">Call us</a></div>
-    </aside>
-  </div>
-</section>
-
-<div class="wrap">
-  <div class="stats">
-    <div class="stat"><strong><span data-svc-count>113</span></strong><span>services under one roof</span></div>
-    <div class="stat"><strong>All India</strong><span>companies and LLPs with any ROC</span></div>
-    <div class="stat"><strong>1 working day</strong><span>to reply with a written quote</span></div>
-    <div class="stat"><strong>No surprises</strong><span>fees agreed before work starts</span></div>
-  </div>
-</div>
-
-<section class="ways" aria-label="Two ways we can help">
-  <div class="wrap">
-    <div class="ways-grid">
-      <div class="way-card">
-        <div class="eyebrow">By SthapnaCorp</div>
-        <h2>Company and compliance work</h2>
-        <p>Company and LLP registration, ROC filings, changes to your company, trademarks and FEMA work, handled by SthapnaCorp with a written quote first.</p>
-        <div class="way-ctas"><a class="btn btn-gold" href="/order">Get a Quote</a><a class="btn btn-line" href="/services">See services</a></div>
-      </div>
-      <div class="way-card way-setu">
-        <div class="eyebrow">Sthapna Setu</div>
-        <h2>Local registrations and licences</h2>
-        <p>GST, FSSAI, shop and trade licences, fire NOC, drug, pollution, PESO and labour licences from providers we have checked, in your state or city.</p>
-        <div class="way-ctas"><a class="btn btn-navy" href="/setu">Find a checked provider</a><a class="btn" href="/setu/licence-finder">Which licences do I need?</a></div>
-      </div>
     </div>
   </div>
 </section>
 
-<div class="strip"><div class="wrap">
-  <span class="strip-label">Practice areas</span><span>Companies Act, 2013</span><span>LLP Act, 2008</span><span>FEMA (NDI) Rules</span><span>SEBI LODR · PIT</span><span>Income-tax</span><span>GST</span>
-</div></div>
-
-<section class="section" id="services">
+<section class="ph-steps-sec" id="how-it-works" aria-labelledby="ph-steps-h">
   <div class="wrap">
-    <div class="sec-head center">
-      <div class="eyebrow">Popular services</div>
-      <h2>What can we help you with?</h2>
-      <p class="lede">Start a company, change it as it grows, and keep it compliant every year. Pick a service to see the steps, documents and what is included.</p>
-    </div>
-    <div class="svc-cards">
-      <a class="svc-card hot" href="/services/company-registration"><span class="tag">Start here</span><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1M9 17h1M14 17h1"/></svg></span><h3>Private limited company</h3><p>Name approval, MoA and AoA, incorporation with DIN, PAN and TAN.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/llp-registration"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><h3>LLP registration</h3><p>Name reservation, incorporation and the LLP agreement.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/opc-registration"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 16 0v1"/></svg></span><h3>One person company</h3><p>A company for a single founder, with a nominee.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/section-8-company-registration"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg></span><h3>Section 8 company</h3><p>Non-profit company for charitable, education or social work.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/commencement-of-business-inc-20a"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg></span><h3>INC-20A and first-year set-up</h3><p>Commencement of business, first board meeting and auditor.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/private-limited-annual-compliance"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg></span><h3>Annual ROC compliance</h3><p>AGM, board's report, AOC-4, MGT-7/7A and director KYC.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/overdue-roc-filings"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></span><h3>Overdue ROC filings</h3><p>Clear pending years, reactivate DINs and stop the daily fee.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/add-remove-director"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/></svg></span><h3>Add or remove a director</h3><p>Board resolutions, consents and DIR-12 filing.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/increase-authorised-capital"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></svg></span><h3>Increase authorised capital</h3><p>EGM, altered MoA and SH-7 filing with stamp duty.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/fema-share-allotment"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/></svg></span><h3>FEMA and share allotment</h3><p>Foreign investment, PAS-3, FC-GPR and valuation.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/gst-registration"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 3 2V2l-3 2-3-2-3 2-3-2-3 2Z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg></span><h3>GST registration</h3><p>New GST registration, returns, LUT and notices.</p><span class="go">View details →</span></a>
-      <a class="svc-card" href="/services/trademark-registration"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M15.5 13.5 17 22l-5-3-5 3 1.5-8.5"/></svg></span><h3>Trademark registration</h3><p>Search, application, objection replies and hearings.</p><span class="go">View details →</span></a>
-    </div>
-    <div class="center-cta"><a class="btn btn-navy btn-lg" href="/services">See all <span data-svc-count>113</span> services</a><a class="btn btn-lg" href="/choose">Help me choose</a></div>
-  </div>
-</section>
-
-<section class="section alt" id="why">
-  <div class="wrap">
-    <div class="sec-head center">
-      <div class="eyebrow">Why SthapnaCorp</div>
-      <h2>Compliance work, done the way it should be</h2>
-      <p class="lede">Clear scope, clear fees and a clear record of every step, for founders and companies anywhere in India.</p>
-    </div>
-    <div class="features">
-      <div class="feature"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5M2 12l10 5 10-5"/></svg></span><h3>Everything in one place</h3><p><span data-svc-count>113</span> services, from incorporation and annual filings to licences, FEMA, tax and closure.</p></div>
-      <div class="feature"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg></span><h3>Written quote first</h3><p>You see the scope, our fee and the government fees, shown separately, before you commit. Nothing is payable until you accept.</p></div>
-      <div class="feature"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span><h3>The right specialist</h3><p>Your request goes to a specialist who handles that type of work. Where the law needs a qualified professional, we check that first.</p></div>
-      <div class="feature"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg></span><h3>Track every step</h3><p>Follow status, chat and download filed forms and certificates from your request page.</p></div>
-      <div class="feature"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></span><h3>Secure document sharing</h3><p>Share documents on your request page. We never ask for passwords, OTPs or your DSC PIN.</p></div>
-      <div class="feature"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg></span><h3>Never miss a due date</h3><p>A free compliance calendar with email reminders 30, 7 and 1 day before each deadline.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="how-it-works">
-  <div class="wrap">
-    <div class="sec-head center">
-      <div class="eyebrow">How it works</div>
-      <h2>From request to filed forms in five steps</h2>
-    </div>
-    <div class="steps steps5">
-      <div class="step"><h3>Submit your request</h3><p>Pick from <span data-svc-count>113</span> services, or describe what you need. It takes two minutes.</p></div>
-      <div class="step"><h3>Scope and quote</h3><p>We review your request and match it with the right service specialist. You see the scope and fee breakdown before you commit.</p></div>
-      <div class="step"><h3>Confirm the engagement</h3><p>Accept the scope and pay securely. Work starts once documents and payment are in.</p></div>
-      <div class="step"><h3>Work in progress</h3><p>Chat, share documents and follow every step in My requests.</p></div>
-      <div class="step"><h3>Completed deliverables</h3><p>Filed forms, acknowledgements and certificates on your request page.</p></div>
-    </div>
-    <div class="center-cta"><a class="btn btn-gold btn-lg" href="/order">Get started</a></div>
-  </div>
-</section>
-
-<section class="section alt" id="all-services">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow">All services</div>
-      <h2>Every secretarial service, registration and licence</h2>
-      <p class="lede"><span data-svc-count>113</span> services, from incorporation and annual filings to licences, funding and closure. Tell us what you need and we send a written quote before any work starts.</p>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Start a business<small>Companies, LLPs, firms and non-profits</small></div>
-      <div><div class="chips"><a class="chip" href="/services#register">Private limited company</a><a class="chip" href="/services#register">One person company (OPC)</a><a class="chip" href="/services#register">Limited liability partnership (LLP)</a><a class="chip" href="/services#register">Section 8 (non-profit) company</a><a class="chip" href="/services#register">Public limited company</a><a class="chip" href="/services#register">Nidhi company</a><a class="chip" href="/services#register">Producer company</a><a class="chip" href="/services#register">Indian subsidiary of a foreign company</a><a class="chip" href="/services#register">Branch, liaison or project office</a><a class="chip" href="/services#register">Partnership firm registration</a><a class="chip" href="/services#register">Sole proprietorship set-up</a><a class="chip" href="/services#register">Trust or society registration</a><a class="chip" href="/services#register">Conversions</a></div><a class="more-link" href="/services#register">Details of all 13 →</a> <a class="more-link" href="/choose#structure">Which one suits me? →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Annual compliance<small>Everything a company or LLP files every year</small></div>
-      <div><div class="chips"><a class="chip" href="/services#annual">Board meetings</a><a class="chip" href="/services#annual">General meetings</a><a class="chip" href="/services#annual">Board&#x27;s report and annual report</a><a class="chip" href="/services#annual">Financial statements filing</a><a class="chip" href="/services#annual">Annual return</a><a class="chip" href="/services#annual">Auditor appointment and resignation</a><a class="chip" href="/services#annual">Director KYC and disclosures</a><a class="chip" href="/services#annual">Deposits and MSME returns</a><a class="chip" href="/services#annual">Significant beneficial owners</a><a class="chip" href="/services#annual">Statutory registers</a><a class="chip" href="/services#annual">Secretarial audit and MGT-8</a><a class="chip" href="/services#annual">CSR compliance</a><a class="chip" href="/services#annual">Commencement of business</a><a class="chip" href="/services#annual">LLP annual compliance</a><a class="chip" href="/services#annual">Dormant status</a></div><a class="more-link" href="/services#annual">Details of all 15 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Corporate changes<small>Directors, shares, capital, office and name</small></div>
-      <div><div class="chips"><a class="chip" href="/services#changes">Director appointment or resignation</a><a class="chip" href="/services#changes">Key managerial personnel appointments</a><a class="chip" href="/services#changes">Registered office change</a><a class="chip" href="/services#changes">Company name change</a><a class="chip" href="/services#changes">Change in objects or articles</a><a class="chip" href="/services#changes">Increase in authorised capital</a><a class="chip" href="/services#changes">Share allotment</a><a class="chip" href="/services#changes">Share transfer and transmission</a><a class="chip" href="/services#changes">Buy-back and capital reduction</a><a class="chip" href="/services#changes">ESOP schemes</a><a class="chip" href="/services#changes">Charges for loans</a><a class="chip" href="/services#changes">Auditor change</a><a class="chip" href="/services#changes">LLP changes</a><a class="chip" href="/services#changes">Duplicate share certificates</a></div><a class="more-link" href="/services#changes">Details of all 14 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">FEMA, RBI &amp; funding<small>Foreign investment, overseas investment and demat</small></div>
-      <div><div class="chips"><a class="chip" href="/services#fema">Foreign investment reporting</a><a class="chip" href="/services#fema">Annual FLA return</a><a class="chip" href="/services#fema">Entity master and downstream investment</a><a class="chip" href="/services#fema">Overseas direct investment</a><a class="chip" href="/services#fema">External commercial borrowings</a><a class="chip" href="/services#fema">Foreign company compliance</a><a class="chip" href="/services#fema">Compounding of FEMA contraventions</a><a class="chip" href="/services#fema">Private company demat</a><a class="chip" href="/services#fema">Convertible instruments</a><a class="chip" href="/services#fema">Valuation</a></div><a class="more-link" href="/services#fema">Details of all 10 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Revival, restructuring &amp; closure<small>Backlogs, strike-off, mergers and liquidation</small></div>
-      <div><div class="chips"><a class="chip" href="/services#exit">Overdue filings</a><a class="chip" href="/services#exit">DIN re-activation and disqualification</a><a class="chip" href="/services#exit">Condonation and compounding</a><a class="chip" href="/services#exit">Strike-off of a company</a><a class="chip" href="/services#exit">LLP closure</a><a class="chip" href="/services#exit">Voluntary liquidation</a><a class="chip" href="/services#exit">Revival of a struck-off company</a><a class="chip" href="/services#exit">Mergers and demergers</a><a class="chip" href="/services#exit">Slump sale and business transfer</a></div><a class="more-link" href="/services#exit">Details of all 9 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">GST, income tax &amp; payroll<small>Registrations, returns and notices</small></div>
-      <div><div class="chips"><a class="chip" href="/services#tax">GST registration</a><a class="chip" href="/services#tax">GST returns</a><a class="chip" href="/services#tax">GST annual return</a><a class="chip" href="/services#tax">LUT for exports</a><a class="chip" href="/services#tax">GST notices, cancellation and revocation</a><a class="chip" href="/services#tax">Company and LLP income tax returns</a><a class="chip" href="/services#tax">Individual and NRI returns</a><a class="chip" href="/services#tax">TDS and TCS</a><a class="chip" href="/services#tax">Income-tax notices</a><a class="chip" href="/services#tax">Trust and NGO tax registrations</a><a class="chip" href="/services#tax">PF and ESI</a><a class="chip" href="/services#tax">Professional tax</a></div><a class="more-link" href="/services#tax">Details of all 12 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Registrations &amp; licences<small>Central registrations every business needs</small></div>
-      <div><div class="chips"><a class="chip" href="/services#licences">MSME / Udyam registration</a><a class="chip" href="/services#licences">Import Export Code (IEC)</a><a class="chip" href="/services#licences">FSSAI registration and licences</a><a class="chip" href="/services#licences">Startup India recognition</a><a class="chip" href="/services#licences">Digital signature certificate</a><a class="chip" href="/services#licences">Legal Entity Identifier (LEI)</a><a class="chip" href="/services#licences">Export registrations</a><a class="chip" href="/services#licences">BIS and Legal Metrology</a><a class="chip" href="/services#licences">EPR registration</a><a class="chip" href="/services#licences">Government tender registrations</a><a class="chip" href="/services#licences">Drug licence</a><a class="chip" href="/services#licences">NGO registrations</a><a class="chip" href="/services#licences">Labour code registrations</a><a class="chip" href="/services#licences">ISO certification</a></div><a class="more-link" href="/services#licences">Details of all 14 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">State and local licences<small>State, municipal and local approvals, wherever you are in India</small></div>
-      <div><div class="chips"><a class="chip" href="/services#telangana">Shops and establishments registration</a><a class="chip" href="/services#telangana">Trade licence (GHMC or your municipality)</a><a class="chip" href="/services#telangana">Professional tax enrolment and registration</a><a class="chip" href="/services#telangana">Fire NOC</a><a class="chip" href="/services#telangana">Pollution Control Board consents</a><a class="chip" href="/services#telangana">Factory registration</a><a class="chip" href="/services#telangana">Labour Welfare Fund</a><a class="chip" href="/services#telangana">Industrial single-window approvals</a><a class="chip" href="/services#telangana">Firm and society registration</a></div><a class="more-link" href="/services#telangana">Details of all 9 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Trademarks &amp; IP<small>Protect your brand, content and designs</small></div>
-      <div><div class="chips"><a class="chip" href="/services#ip">Trademark search and application</a><a class="chip" href="/services#ip">Examination report reply and hearing</a><a class="chip" href="/services#ip">Trademark opposition</a><a class="chip" href="/services#ip">Renewal and assignment</a><a class="chip" href="/services#ip">Copyright registration</a><a class="chip" href="/services#ip">Design registration</a><a class="chip" href="/services#ip">Patent filing support</a></div><a class="more-link" href="/services#ip">Details of all 7 →</a></div>
-    </div>
-    <div class="stage">
-      <div class="stage-name">Legal drafting &amp; advisory<small>Agreements, diligence and opinions</small></div>
-      <div><div class="chips"><a class="chip" href="/services#legal">Founders&#x27; and shareholders&#x27; agreements</a><a class="chip" href="/services#legal">Term sheets and share subscription agreements</a><a class="chip" href="/services#legal">LLP agreements and partnership deeds</a><a class="chip" href="/services#legal">Commercial contracts</a><a class="chip" href="/services#legal">Rental agreements and NOCs</a><a class="chip" href="/services#legal">Due diligence reports</a><a class="chip" href="/services#legal">SEBI compliance for listed companies</a><a class="chip" href="/services#legal">Legal opinions</a></div><a class="more-link" href="/services#legal">Details of all 8 →</a></div>
-    </div>
-    <div class="hero-ctas" style="margin-top:28px"><a class="btn btn-navy btn-lg" href="/services">See all services in detail</a><a class="btn btn-wa btn-lg" data-wa="Hi SthapnaCorp, I need help with a service. Can you guide me?">Ask on WhatsApp</a></div>
-  </div>
-</section>
-
-<section class="section" id="health-check">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow">Free tool · Compliance health check</div>
-      <h2>Is your company exposed to penalties right now?</h2>
-      <p class="lede">Answer seven quick questions. You'll see what needs attention and why, and you can ask us for a free review of your MCA records.</p>
-    </div>
-    <div class="tool">
-      <form class="panel hc-form" id="hc-form" onsubmit="return false">
-        <fieldset class="hc-q"><legend>What do you run?</legend>
-          <label class="opt"><input type="radio" name="entity" value="pvt" checked><span>Private limited</span></label>
-          <label class="opt"><input type="radio" name="entity" value="opc"><span>OPC</span></label>
-          <label class="opt"><input type="radio" name="entity" value="llp"><span>LLP</span></label>
-          <label class="opt"><input type="radio" name="entity" value="none"><span>Not registered yet</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none"><legend>When was it registered?</legend>
-          <label class="opt"><input type="radio" name="age" value="old" checked><span>Before April 2025</span></label>
-          <label class="opt"><input type="radio" name="age" value="fy26"><span>Apr 2025 – Mar 2026</span></label>
-          <label class="opt"><input type="radio" name="age" value="new"><span>April 2026 or later</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none" data-hide-age="new"><legend>Annual ROC filings for past years</legend>
-          <label class="opt"><input type="radio" name="filings" value="ontime"><span>All filed on time</span></label>
-          <label class="opt"><input type="radio" name="filings" value="late"><span>Filed, some late</span></label>
-          <label class="opt"><input type="radio" name="filings" value="one"><span>One year pending</span></label>
-          <label class="opt"><input type="radio" name="filings" value="many"><span>Two or more years pending</span></label>
-          <label class="opt"><input type="radio" name="filings" value="unsure" checked><span>Not sure</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none"><legend>Are all directors' or partners' DINs active?</legend>
-          <label class="opt"><input type="radio" name="din" value="yes"><span>Yes</span></label>
-          <label class="opt"><input type="radio" name="din" value="no"><span>Some are deactivated</span></label>
-          <label class="opt"><input type="radio" name="din" value="unsure" checked><span>Not sure</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none llp"><legend>Commencement of business (INC-20A) filed?</legend>
-          <label class="opt"><input type="radio" name="inc20a" value="yes"><span>Yes</span></label>
-          <label class="opt"><input type="radio" name="inc20a" value="no"><span>No</span></label>
-          <label class="opt"><input type="radio" name="inc20a" value="unsure" checked><span>Not sure</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none llp"><legend>Is a statutory auditor appointed?</legend>
-          <label class="opt"><input type="radio" name="auditor" value="yes"><span>Yes</span></label>
-          <label class="opt"><input type="radio" name="auditor" value="no"><span>No</span></label>
-          <label class="opt"><input type="radio" name="auditor" value="unsure" checked><span>Not sure</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none"><legend>GST</legend>
-          <label class="opt"><input type="radio" name="gst" value="none" checked><span>Not registered</span></label>
-          <label class="opt"><input type="radio" name="gst" value="ok"><span>Returns up to date</span></label>
-          <label class="opt"><input type="radio" name="gst" value="pending"><span>Returns pending</span></label>
-        </fieldset>
-        <fieldset class="hc-q" data-hide-for="none llp"><legend>Board minutes and statutory registers kept?</legend>
-          <label class="opt"><input type="radio" name="minutes" value="yes"><span>Yes</span></label>
-          <label class="opt"><input type="radio" name="minutes" value="no"><span>No</span></label>
-          <label class="opt"><input type="radio" name="minutes" value="unsure" checked><span>Not sure</span></label>
-        </fieldset>
-      </form>
-      <div class="panel hc-result" aria-live="polite">
-        <div class="label">Your result</div>
-        <div class="hc-level" id="hc-level"></div>
-        <p class="hc-summary" id="hc-summary"></p>
-        <ul class="hc-issues" id="hc-issues"></ul>
-        <p class="small muted">A preliminary screening based only on your answers, not a legal opinion. Your answers stay in your browser unless you send them to us; we check your actual MCA records before advising.</p>
-        <form class="lead-form hc-lead" id="hc-lead" novalidate>
-          <h3>Get a free review of these points</h3>
-          <p class="small muted">We check your company on the MCA portal and call you with what needs fixing and a written quote.</p>
-          <div class="row2">
-            <div class="field"><label for="hc-name">Name</label><input class="input" id="hc-name" name="name" required maxlength="100" autocomplete="name"></div>
-            <div class="field"><label for="hc-mobile">Mobile</label><input class="input" id="hc-mobile" name="mobile" type="tel" required maxlength="20" autocomplete="tel"></div>
-          </div>
-          <div class="field"><label for="hc-company">Company or LLP name</label><input class="input" id="hc-company" name="company" maxlength="160" autocomplete="organization"></div>
-          <input type="hidden" name="service" value="Compliance health check">
-          <input type="hidden" name="message" id="hc-message" value="">
-          <div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>
-          <div class="hero-ctas" style="margin-top:4px"><button class="btn btn-navy" type="submit">Request my free review</button><a class="btn btn-wa" id="hc-wa">Send on WhatsApp</a></div>
-          <div class="form-msg" role="status"></div>
-        </form>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section alt" id="calendar">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow">Free tool · Compliance calendar</div>
-      <h2>Every due date for your company, for the next 12 months</h2>
-      <p class="lede">Choose your entity type and what applies to you. Then get an email 30, 7 and 1 day before each deadline.</p>
-    </div>
-    <div class="tool">
-      <div>
-        <form class="panel" id="cal-form" onsubmit="return false">
-          <div class="field"><label for="cal-entity">Entity type</label>
-            <select class="input" id="cal-entity" name="entity">
-              <option value="pvt">Private limited company</option>
-              <option value="opc">One person company (OPC)</option>
-              <option value="llp">Limited liability partnership (LLP)</option>
-            </select></div>
-          <div class="row2">
-            <div class="field"><label for="cal-inc">Incorporated on</label><input class="input" type="date" id="cal-inc" name="incDate"></div>
-            <div class="field" id="agm-field"><label for="cal-agm">AGM held on</label><input class="input" type="date" id="cal-agm" name="agmDate"></div>
-          </div>
-          <div class="label" style="margin-bottom:8px">Also applies to us</div>
-          <div class="checks">
-            <label class="check"><input type="checkbox" name="gst" id="cal-gst"> Registered under GST (monthly returns)</label>
-            <label class="check"><input type="checkbox" name="tds" id="cal-tds"> We deduct TDS</label>
-            <label class="check"><input type="checkbox" name="msme" id="cal-msme"> We owe micro or small suppliers for more than 45 days</label>
-            <label class="check"><input type="checkbox" name="taxAudit" id="cal-audit"> Tax audit applies (turnover above the 44AB limit)</label>
-          </div>
-          <p class="small muted">Dates assume a 31 March year end and, for companies, an AGM on the last permitted date unless you enter one.</p>
-        </form>
-        <form class="subscribe-box" id="sub-form">
-          <h3>Email me these reminders</h3>
-          <p class="small muted" style="margin-bottom:12px">Free. One email per due date, 30, 7 and 1 day before. Unsubscribe from any email.</p>
-          <div class="field"><label for="sub-name">Name</label><input class="input" id="sub-name" name="name" required maxlength="100" autocomplete="name"></div>
-          <div class="field"><label for="sub-email">Email</label><input class="input" id="sub-email" name="email" type="email" required maxlength="160" autocomplete="email"></div>
-          <div class="row2">
-            <div class="field"><label for="sub-mobile">Mobile</label><input class="input" id="sub-mobile" name="mobile" type="tel" maxlength="20" autocomplete="tel"></div>
-            <div class="field"><label for="sub-company">Company</label><input class="input" id="sub-company" name="company" maxlength="160" autocomplete="organization"></div>
-          </div>
-          <div class="hp" aria-hidden="true"><label for="sub-website">Website</label><input id="sub-website" name="website" tabindex="-1" autocomplete="off"></div>
-          <button class="btn btn-navy" type="submit" style="width:100%">Send me reminders</button>
-          <div class="form-msg" role="status"></div>
-        </form>
-      </div>
-      <div class="panel">
-        <div class="official-updates" id="official-updates" hidden></div>
-        <div class="label" id="cal-count"></div>
-        <div class="cal-list" id="cal-out"></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section dark" id="late-fee">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow">Free tool · Late fee calculator</div>
-      <h2>What is a missed filing costing you?</h2>
-      <p class="lede">Unless an extension or relief scheme applies, MCA charges an additional fee of ₹100 a day for each late AOC-4, MGT-7/7A, LLP Form 8 and Form 11, with no upper limit, until the form is filed.</p>
-    </div>
-    <div class="tool">
-      <form class="panel" id="fee-form" onsubmit="return false">
-        <div class="field"><label for="fee-forms">Pending forms</label>
-          <select class="input" id="fee-forms" name="forms">
-            <option value="aoc4,mgt7">AOC-4 and MGT-7/7A (company)</option>
-            <option value="aoc4">AOC-4 only</option>
-            <option value="mgt7">MGT-7/7A only</option>
-            <option value="form8,form11">Form 8 and Form 11 (LLP)</option>
-            <option value="form8">Form 8 only</option>
-            <option value="form11">Form 11 only</option>
-          </select></div>
-        <div class="field"><label for="fee-oldest">Not filed since</label><select class="input" id="fee-oldest" name="oldest"></select></div>
-        <div class="field"><label for="fee-filed">If we file on</label><input class="input" type="date" id="fee-filed" name="filed"></div>
-        <p class="small" style="color:rgba(255,255,255,.6)">A minimum figure: it assumes the AGM was held on 30 September and leaves out the normal filing fee and any relief scheme. A late DIR-3 KYC is a flat ₹5,000 per director. An estimate, not a legal opinion; fee rules last reviewed 2 December 2026.</p>
-      </form>
-      <div class="panel" aria-live="polite">
-        <div class="label">Additional fee payable to MCA</div>
-        <div class="fee-total tnum" id="fee-total">₹0</div>
-        <div class="small" id="fee-sub" style="color:rgba(255,255,255,.7)"></div>
-        <div class="fee-table-wrap" id="fee-table" hidden>
-          <table class="fee-table">
-            <thead><tr><th>Form</th><th>Year</th><th>Was due</th><th class="num">Days late</th><th class="num">Fee</th></tr></thead>
-            <tbody id="fee-rows"></tbody>
-          </table>
-        </div>
-        <p class="callout" id="fee-warning" hidden style="background:rgba(155,28,28,.25);color:#ffdede;border-color:#ff9b9b">Three or more years unfiled: every director is disqualified under section 164(2) and the Registrar can strike the company off. Closing the company may cost less than catching up. We can compare both for you.</p>
-        <div class="hero-ctas" style="margin-top:20px">
-          <a class="btn btn-gold" id="fee-cta" href="#contact" target="_blank" rel="noopener">Send these figures on WhatsApp</a>
-          <a class="btn btn-line-light" href="/services/overdue-roc-filings">How we clear backlogs</a>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="retainers">
-  <div class="wrap">
-    <div class="sec-head">
-      <div class="eyebrow">Annual compliance plans</div>
-      <h2>Hand over the whole compliance year</h2>
-      <p class="lede">One engagement for every recurring filing, with a reminder before each due date. Plans for LLPs and firms are tailored on request.</p>
-    </div>
-    <div class="plans">
-      <div class="plan">
-        <h3>Essentials</h3>
-        <ul>
-          <li>Board meeting notices, agendas and minutes</li>
-          <li>Board's report, AGM notice and minutes</li>
-          <li>AOC-4 and MGT-7/7A filed</li>
-          <li>DPT-3 and both MSME-1 returns where applicable</li>
-          <li>DIR-3 KYC updates for directors</li>
-          <li>Email reminders before every due date</li>
-        </ul>
-        <a class="btn btn-navy" href="/order?s=annual-compliance-plan-company">Start the Essentials plan</a>
-      </div>
-      <div class="plan feature">
-        <div class="plan-tag">Recommended for funded startups</div>
-        <h3>Growth</h3>
-        <ul>
-          <li>Everything in Essentials</li>
-          <li>Company income tax return (ITR-6)</li>
-          <li>Quarterly TDS returns</li>
-          <li>Advance tax working before each instalment</li>
-          <li>One corporate change a year included, such as a director change or allotment</li>
-          <li>Statutory registers kept up to date</li>
-        </ul>
-        <a class="btn btn-gold" href="/order?s=annual-compliance-plan-company">Start the Growth plan</a>
-      </div>
-      <div class="plan">
-        <h3>Complete</h3>
-        <ul>
-          <li>Everything in Growth</li>
-          <li>Monthly GSTR-1 and GSTR-3B</li>
-          <li>GSTR-9 annual return</li>
-          <li>Quarterly compliance review call</li>
-          <li>Priority WhatsApp support</li>
-        </ul>
-        <a class="btn btn-navy" href="/order?s=annual-compliance-plan-company">Start the Complete plan</a>
-      </div>
-    </div>
+    <h2 id="ph-steps-h">How it works</h2>
+    <ol class="ph-steps">
+      <li><strong>Tell us what you need.</strong> Search above, or ask for a call back.</li>
+      <li><strong>Get a written quote.</strong> Our fee and the government fees, shown separately.</li>
+      <li><strong>Track it to the end.</strong> Share documents and follow every step on your request page.</li>
+    </ol>
   </div>
 </section>
 
@@ -629,79 +298,12 @@
   </div>
 </section>
 
-<section class="section">
-  <div class="wrap">
-    <div class="cta-band">
-      <div>
-        <h2>Starting a company, or behind on filings?</h2>
-        <p>Tell us what you need. We reply within one working day with our fee, the government fees and a document checklist.</p>
-      </div>
-      <div class="hero-ctas"><a class="btn btn-gold btn-lg" href="/order">Get a Quote</a><a class="btn btn-line-light btn-lg" href="tel:+918686145656">Call +91 86861 45656</a></div>
-    </div>
-    <div class="expert-band" id="list-on-setu" style="margin-top:28px">
-      <div>
-        <div class="eyebrow">Sthapna Setu</div>
-        <h2>List your business on Sthapna Setu</h2>
-        <p>Do you handle GST, FSSAI, trade licences or other registrations for local businesses? Apply to be listed. We check every provider before they appear, and there is no joining or listing fee.</p>
-      </div>
-      <div class="hero-ctas"><a class="btn btn-navy" href="/setu/join">Apply to be listed</a><a class="btn" href="/setu/terms">Provider terms</a></div>
-    </div>
-  </div>
+
+<section class="ph-setu-line" aria-label="List your business on Sthapna Setu">
+  <div class="wrap"><p><strong>Do you handle GST, FSSAI or trade licences for local businesses?</strong> <a href="/setu/join">List your business on Sthapna Setu</a> · <a href="/setu/terms">Provider terms</a></p></div>
 </section>
 
-<section class="section alt" id="contact">
-  <div class="wrap contact">
-    <div>
-      <div class="eyebrow">Contact</div>
-      <h2 style="margin:10px 0 12px">Get a written quote</h2>
-      <p class="lede">Tell us what you need. We reply within one working day with our fee, the government fees and a document checklist.</p>
-      <div class="direct">
-        <div class="direct-item"><span class="label">Phone &amp; WhatsApp</span><span class="v">+91 86861 45656</span></div>
-        <div class="direct-item"><span class="label">Email</span><span class="v">sthapnacorp@gmail.com</span></div>
-        <div class="direct-item"><span class="label">Existing clients</span><span class="v">sthapnacorp@gmail.com</span></div>
-        <div class="direct-item"><span class="label">Hours</span><span class="v" style="user-select:auto">Mon–Sat, 10 am – 7 pm IST</span></div>
-      </div>
-      <div class="next-steps">
-        <h3>What happens after you enquire</h3>
-        <ol>
-          <li><strong>We call you within one working day.</strong> We understand your requirement and tell you what applies to your case.</li>
-          <li><strong>You get a written quote.</strong> It sets out the scope, our fee, the government fees at actuals, the timeline and the documents we need.</li>
-          <li><strong>You decide.</strong> There is no obligation, and nothing is payable until you accept the quote.</li>
-        </ol>
-        <p class="privacy-note">Your details are used only to answer your enquiry and are never sold or shared for marketing. We never ask for passwords, OTPs or your DSC PIN.</p>
-      </div>
-    </div>
-    <form class="panel lead-form" novalidate>
-      <div class="row2">
-        <div class="field"><label for="lead-name">Name *</label><input class="input" id="lead-name" name="name" required maxlength="100" autocomplete="name"></div>
-        <div class="field"><label for="lead-mobile">Mobile *</label><input class="input" id="lead-mobile" name="mobile" type="tel" required maxlength="20" autocomplete="tel"></div>
-      </div>
-      <div class="row2">
-        <div class="field"><label for="lead-email">Email</label><input class="input" id="lead-email" name="email" type="email" maxlength="160" autocomplete="email"></div>
-        <div class="field"><label for="lead-company">Company or LLP</label><input class="input" id="lead-company" name="company" maxlength="160" autocomplete="organization"></div>
-      </div>
-      <div class="field"><label for="lead-service">I need help with</label>
-        <select class="input" id="lead-service" name="service">
-          <option value="">Choose one</option>
-          <option>Company, LLP or business registration</option>
-          <option>Annual ROC compliance</option>
-          <option>Corporate changes (directors, shares, office, name)</option>
-          <option>FEMA, RBI and funding</option>
-          <option>Overdue filings, revival or closure</option>
-          <option>GST, income tax or TDS</option>
-          <option>Registrations and licences</option>
-          <option>Trademark and intellectual property</option>
-          <option>Legal drafting or due diligence</option>
-          <option>Annual compliance plan</option>
-          <option>Something else</option>
-        </select></div>
-      <div class="field"><label for="lead-message">Details</label><textarea class="input" id="lead-message" name="message" maxlength="2000" placeholder="For example: we need GST registration and a trade licence for our new office."></textarea></div>
-      <div class="hp" aria-hidden="true"><label for="lead-website">Website</label><input id="lead-website" name="website" tabindex="-1" autocomplete="off"></div>
-      <button class="btn btn-gold btn-lg" type="submit" style="width:100%">Get my written quote</button>
-      <div class="form-msg" role="status"></div>
-    </form>
-  </div>
-</section>
+<p class="ph-note wrap">SthapnaCorp is a private service provider. It is not a government website. Government fees are paid at actuals and shown separately in your quote.</p>
 </main>
 
 <footer class="site-foot">
@@ -741,11 +343,11 @@
       </div>
       <div>
         <h4>Free tools</h4>
-        <a href="/#calendar">Compliance calendar</a>
+        <a href="/tools#calendar">Compliance calendar</a>
         <a href="/annual-filing-deadline">AOC-4 &amp; MGT-7 deadlines</a>
-        <a href="/#late-fee">Late fee calculator</a>
+        <a href="/tools#late-fee">Late fee calculator</a>
         <a href="/guides/compliance-calendar-2026-27">Due dates FY 2026-27</a>
-        <a href="/#health-check">Compliance health check</a>
+        <a href="/tools#health-check">Compliance health check</a>
         <a href="/choose">Choose the right service</a>
         <a href="/guides/dir-3-kyc-2026">DIR-3 KYC new rules</a>
         <a href="/setu/licence-finder">Licence finder</a>
@@ -780,5 +382,6 @@
 <script src="/assets/deadlines.js"></script>
 <script src="/assets/catalogue.js"></script>
 <script src="/assets/site.js"></script>
+<script src="/assets/home-search.js"></script>
 </body>
 </html>
