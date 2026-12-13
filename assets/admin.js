@@ -9,8 +9,9 @@ const $ = (id) => document.getElementById(id);
 const DAY = 86400000;
 function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
 const inr = (n) => '₹' + Number(n || 0).toLocaleString('en-IN');
-function dmy(d) { if (!d) return ''; const s = String(d); const t = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(s + 'T00:00:00') : new Date(s); return t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); }
-function when(d) { if (!d) return ''; return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); }
+const IST = 'Asia/Kolkata';
+function dmy(d) { if (!d) return ''; const s = String(d); const only = /^\d{4}-\d{2}-\d{2}$/.test(s); const t = only ? new Date(s + 'T00:00:00Z') : new Date(s); return t.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: only ? 'UTC' : IST }); }
+function when(d) { if (!d) return ''; return new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: IST }); }
 function ago(t) { const m = Math.max(0, Math.round((Date.now() - new Date(t).getTime()) / 60000)); if (m < 60) return m + ' min'; const h = Math.round(m / 60); if (h < 48) return h + ' hour' + (h === 1 ? '' : 's'); const d = Math.round(h / 24); return d + ' day' + (d === 1 ? '' : 's'); }
 const todayIso = () => new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10);
 function digits(m) { return String(m || '').replace(/\D/g, ''); }
@@ -134,7 +135,7 @@ async function refreshAll() {
   ]);
   const bad = res.filter((r) => r.status === 'rejected');
   if (bad.length && $('app').hidden === false) toast('Some lists could not load: ' + bad[0].reason.message, true);
-  $('last-refresh').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  $('last-refresh').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: IST });
   updateCounts();
   loadView(currentView());
 }
