@@ -2,1377 +2,196 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SthapnaCorp — Admin Panel</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box;margin:0;padding:0}
-:root{
-  --ink:#1C1A17;--ink2:#4A4640;--ink3:#8A857C;--ink4:#C4BFB8;
-  --cream:#FAF8F4;--cream2:#F2EFE9;--cream3:#E8E3DA;
-  --gold:#C9A84C;--gold2:#E8C96A;--gold3:#F5E8C0;
-  --navy:#0D1B3E;--navy2:#1A2F5A;--navylight:#E8EDF5;
-  --green:#1A5C3A;--greenlight:#E8F3ED;
-  --red:#8B1A1A;--redlight:#F5E8E8;
-  --white:#FFFFFF;--r:6px;--r-lg:10px;--r-xl:16px;
-  --shadow:0 1px 3px rgba(28,26,23,0.08),0 4px 16px rgba(28,26,23,0.06);
-}
-body{font-family:"Inter",system-ui,sans-serif;background:var(--cream);color:var(--ink);font-size:15px;line-height:1.6}
-h1,h2,h3{font-family:"Plus Jakarta Sans","Inter",sans-serif}
-
-/* LOGIN */
-#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--navy)}
-.login-box{background:var(--white);border-radius:var(--r-xl);padding:48px 40px;width:380px;box-shadow:0 20px 60px rgba(0,0,0,0.3)}
-.login-logo{display:flex;align-items:center;gap:10px;margin-bottom:32px;justify-content:center}
-.login-logo-icon{width:36px;height:36px;border-radius:8px;background:#0D1B3E;display:flex;align-items:flex-end;justify-content:center;gap:2px;padding:5px 5px 0;position:relative;overflow:hidden}
-.login-logo-icon::after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#C9A84C}
-.b1{width:5px;height:10px;background:#4A6FA5;border-radius:1px 1px 0 0}
-.b2{width:5px;height:14px;background:#7A9CC5;border-radius:1px 1px 0 0}
-.b3{width:5px;height:19px;background:#fff;border-radius:1px 1px 0 0}
-.dot{position:absolute;top:4px;right:5px;width:4px;height:4px;border-radius:50%;background:#C9A84C}
-.login-title{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:24px;color:var(--navy);text-align:center;margin-bottom:4px}
-.login-sub{font-size:14px;color:var(--ink3);text-align:center;margin-bottom:28px}
-.form-group{margin-bottom:16px}
-.form-label{font-size:13px;color:var(--ink2);font-weight:500;display:block;margin-bottom:6px}
-.form-input{width:100%;padding:11px 14px;border-radius:var(--r);border:1.5px solid var(--cream3);background:var(--cream);color:var(--ink);font-size:15px;font-family:"Inter",system-ui,sans-serif;transition:all 0.2s}
-.form-input:focus{outline:none;border-color:var(--navy);background:var(--white);box-shadow:0 0 0 3px rgba(13,27,62,0.07)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 22px;border-radius:var(--r);font-size:14px;font-weight:500;cursor:pointer;border:1.5px solid transparent;transition:all 0.2s;font-family:"Inter",system-ui,sans-serif}
-.btn-navy{background:var(--navy);color:var(--white);border-color:var(--navy)}.btn-navy:hover{background:var(--navy2)}
-.btn-ghost{background:transparent;border-color:var(--cream3);color:var(--ink2)}.btn-ghost:hover{border-color:var(--ink3)}
-.btn-sm{padding:6px 14px;font-size:13px}
-.btn-danger{border-color:#E8B4B4;color:var(--red);background:transparent}.btn-danger:hover{background:var(--redlight)}
-.login-err{display:none;background:var(--redlight);border:1px solid #E8B4B4;border-radius:var(--r);padding:10px 14px;font-size:13px;color:var(--red);margin-top:12px;text-align:center}
-
-/* ADMIN LAYOUT */
-#admin-screen{display:none;min-height:100vh}
-.admin-nav{background:var(--navy);padding:0 32px;height:58px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
-.admin-nav-left{display:flex;align-items:center;gap:10px}
-.admin-nav-title{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:17px;color:var(--white)}
-.admin-nav-badge{font-size:11px;background:rgba(201,168,76,0.2);color:var(--gold2);border:1px solid rgba(201,168,76,0.3);border-radius:20px;padding:2px 8px}
-.admin-nav-right{display:flex;align-items:center;gap:12px}
-.admin-body{padding:32px}
-.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
-.admin-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin-bottom:28px}
-.stat-card{background:var(--white);border:1px solid var(--cream3);border-radius:var(--r-xl);padding:20px;text-align:center;box-shadow:var(--shadow)}
-.stat-num{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:28px;font-weight:700;color:var(--navy)}
-.stat-lbl{font-size:12px;color:var(--ink3);margin-top:3px}
-
-/* TABLE */
-.table-wrap{background:var(--white);border:1px solid var(--cream3);border-radius:var(--r-xl);overflow:hidden;box-shadow:var(--shadow)}
-.table-header{padding:16px 20px;border-bottom:1px solid var(--cream3);display:flex;align-items:center;justify-content:space-between}
-.table-title{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:16px;color:var(--navy)}
-.search-input{padding:8px 12px;border-radius:var(--r);border:1.5px solid var(--cream3);background:var(--cream);font-size:14px;font-family:"Inter",system-ui,sans-serif;width:260px}
-.search-input:focus{outline:none;border-color:var(--navy)}
-table{width:100%;border-collapse:collapse;font-size:14px}
-thead tr{background:var(--navylight);border-bottom:2px solid #c5cce8}
-th{padding:12px 16px;text-align:left;font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:13px;color:var(--navy);font-weight:600;white-space:nowrap}
-td{padding:12px 16px;border-bottom:1px solid var(--cream3);vertical-align:middle}
-tbody tr:hover{background:#fafaf8;cursor:pointer}
-tbody tr:last-child td{border-bottom:none}
-.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
-.badge-pending{background:#FFF7E6;color:#b8600a;border:1px solid #F5DCA0}
-.badge-approved{background:var(--greenlight);color:var(--green);border:1px solid #A8D5B8}
-.badge-filed{background:var(--navylight);color:var(--navy);border:1px solid #c5cce8}
-.badge-coi{background:var(--gold3);color:#7A5200;border:1px solid #E8C96A}
-.badge-paid{background:var(--greenlight);color:var(--green);border:1px solid #A8D5B8}
-.badge-unpaid{background:var(--redlight);color:var(--red);border:1px solid #E8B4B4}
-.mono{font-family:"DM Mono",monospace;font-size:12px}
-.empty-state{text-align:center;padding:60px 20px;color:var(--ink3)}
-.empty-icon{font-size:40px;margin-bottom:12px}
-.empty-title{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:18px;color:var(--ink2);margin-bottom:6px}
-
-/* MODAL */
-.modal-overlay{display:none;position:fixed;inset:0;background:rgba(13,27,62,0.5);z-index:200;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto}
-.modal-overlay.open{display:flex}
-.modal{background:var(--white);border-radius:var(--r-xl);width:100%;max-width:820px;box-shadow:0 20px 60px rgba(0,0,0,0.2)}
-.modal-header{padding:20px 28px;border-bottom:1px solid var(--cream3);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--white);border-radius:var(--r-xl) var(--r-xl) 0 0;z-index:1}
-.modal-title{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:20px;color:var(--navy)}
-.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--ink3);padding:4px 8px;border-radius:var(--r)}
-.modal-close:hover{background:var(--cream2)}
-.modal-body{padding:28px}
-.section-title{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:14px;color:var(--navy);margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--cream3);text-transform:uppercase;letter-spacing:0.06em}
-.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:24px}
-.detail-row{display:flex;flex-direction:column;padding:10px 0;border-bottom:1px solid var(--cream3)}
-.detail-row:nth-child(odd){padding-right:20px}
-.detail-key{font-size:12px;color:var(--ink3);font-weight:500;margin-bottom:2px}
-.detail-val{font-size:14px;color:var(--ink);font-weight:500}
-.detail-val.mono{font-family:"DM Mono",monospace;font-size:13px}
-.detail-full{grid-column:1/-1}
-.status-select{padding:8px 12px;border-radius:var(--r);border:1.5px solid var(--cream3);background:var(--cream);font-size:14px;font-family:"Inter",system-ui,sans-serif;color:var(--ink);cursor:pointer}
-.status-select:focus{outline:none;border-color:var(--navy)}
-.director-card{background:var(--cream2);border:1px solid var(--cream3);border-radius:var(--r-lg);padding:16px;margin-bottom:10px}
-.director-name{font-family:"Plus Jakarta Sans","Inter",sans-serif;font-size:15px;color:var(--navy);margin-bottom:8px}
-.subs-mini-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:8px}
-.subs-mini-table th{background:var(--navylight);color:var(--navy);padding:8px 12px;text-align:center;border:1px solid #c5cce8;font-size:12px}
-.subs-mini-table th:first-child{text-align:left}
-.subs-mini-table td{padding:8px 12px;border:1px solid var(--cream3);text-align:center}
-.subs-mini-table td:first-child{text-align:left;background:var(--cream2);font-size:12px;color:var(--ink2)}
-.notes-area{width:100%;padding:10px 12px;border-radius:var(--r);border:1.5px solid var(--cream3);background:var(--cream);font-size:14px;font-family:"Inter",system-ui,sans-serif;resize:vertical;min-height:80px}
-.notes-area:focus{outline:none;border-color:var(--navy)}
-.tabs{display:flex;gap:4px;margin-bottom:24px;border-bottom:2px solid var(--cream3)}
-.tab{padding:9px 18px;font-size:15px;color:var(--ink3);cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-2px;font-family:"Inter",system-ui,sans-serif}
-.tab.on{color:var(--navy);font-weight:600;border-bottom-color:var(--navy)}
-.tabs{flex-wrap:wrap}
-.dues-h{font-size:19px;color:var(--navy);margin:26px 0 10px}
-.ovr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:10px}
-.ovr-grid label,.ovr-wide{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
-.ovr-wide{margin-bottom:10px}
-.ovr-grid .status-select,.ovr-wide .status-select{width:100%;padding:7px 9px}
-.src-ok{color:var(--green)}.src-bad{color:#9B1C1C}
-.health{padding:14px 18px;border-radius:var(--r-lg);margin-bottom:20px;font-size:15px;line-height:1.5}
-.health.ok{background:var(--greenlight);color:var(--green);border:1px solid #A8D5B8}
-.health.bad{background:var(--redlight);color:var(--red);border:1px solid #E8B4B4}
-.lead-msg{max-width:320px;font-size:13px;color:var(--ink2);white-space:pre-wrap}
-.modal-footer{padding:16px 28px;border-top:1px solid var(--cream3);display:flex;align-items:center;justify-content:space-between;background:var(--cream2);border-radius:0 0 var(--r-xl) var(--r-xl)}
-/* TODAY */
-.today-group{background:var(--white);border:1px solid var(--cream3);border-radius:var(--r-xl);padding:16px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
-.today-group h3{font-size:16px;color:var(--navy);margin-bottom:8px}
-.today-item{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--cream3);font-size:14px}
-.today-item:first-of-type{border-top:0}
-.today-item .when{font-size:12px;color:var(--ink3)}.today-item .late{color:var(--red);font-weight:600}
-.today-acts{display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
-.today-empty{background:var(--greenlight);color:var(--green);border:1px solid #A8D5B8;border-radius:var(--r-lg);padding:16px 18px;font-size:15px}
-.work-box{border:1px solid var(--cream3);border-radius:var(--r-lg);padding:14px;margin-bottom:14px}
-.work-box h4{margin-bottom:8px;color:var(--navy)}
-.work-box .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px}
-.work-box label{font-size:13px;color:var(--ink2);display:flex;flex-direction:column;gap:4px}
-.remember{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink2);margin:-4px 0 14px}
-/* PHONE */
-@media (max-width:760px){
-  .admin-nav{padding:8px 12px;height:auto;flex-wrap:wrap;gap:8px}
-  .admin-nav-badge,#last-refresh,.nav-export{display:none!important}
-  .admin-nav-right{gap:6px}
-  .admin-body{padding:14px}
-  .admin-header{flex-direction:column;align-items:flex-start;gap:10px}
-  .admin-header h1{font-size:22px!important}
-  .admin-stats{grid-template-columns:repeat(2,1fr)!important;gap:10px}
-  .stat-card{padding:12px}.stat-num{font-size:22px}
-  .tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-  .tab{padding:8px 12px;font-size:14px;white-space:nowrap}
-  .table-wrap{border-radius:var(--r-lg)}
-  table{font-size:13px}th,td{padding:8px 10px}
-  .search-input{width:100%}
-  .modal-overlay{padding:0}
-  .modal{border-radius:0;min-height:100vh;max-width:none}
-  .modal-header{border-radius:0;padding:14px 16px}
-  .modal-body{padding:16px}
-  .modal-footer{flex-direction:column;align-items:stretch;gap:10px;border-radius:0}
-  .detail-grid{grid-template-columns:1fr}.detail-row:nth-child(odd){padding-right:0}
-  .today-item{flex-direction:column}
-  .btn-sm{padding:8px 12px}
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0A1F44">
+<title>SthapnaCorp Admin</title>
+<link rel="icon" href="/assets/icon-192.png">
+<link rel="apple-touch-icon" href="/assets/icon-180.png">
+<link rel="preload" href="/assets/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/admin.css">
 </head>
 <body>
 
-<!-- LOGIN -->
-<div id="login-screen">
-  <div class="login-box">
-    <div class="login-logo">
-      <div class="login-logo-icon"><div class="b1"></div><div class="b2"></div><div class="b3"></div><div class="dot"></div></div>
-      <span style="font-family:'Plus Jakarta Sans',sans-serif;font-size:20px;color:var(--navy);font-weight:700">SthapnaCorp</span>
-    </div>
-    <h2 class="login-title">Admin Panel</h2>
-    <p class="login-sub">Sign in to manage all applications</p>
-    <div class="form-group">
-      <label class="form-label">Password</label>
-      <input class="form-input" type="password" id="admin-pass" placeholder="Enter admin password"
-        onkeydown="if(event.key==='Enter')doLogin()">
-    </div>
-    <label class="remember"><input type="checkbox" id="admin-remember" checked> Keep me signed in on this device for 30 days</label>
-    <button class="btn btn-navy" style="width:100%;justify-content:center;padding:13px;font-size:15px" onclick="doLogin()">
-      Sign in →
-    </button>
-    <div class="login-err" id="login-err">Incorrect password. Please try again.</div>
-  </div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></symbol>
+  <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2-8h12l2 8"/><path d="M4 13v6h16v-6"/><path d="M4 13h5l1 2h4l1-2h5"/></symbol>
+  <symbol id="i-orders" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></symbol>
+  <symbol id="i-setu" viewBox="0 0 24 24"><path d="M2 18h20"/><path d="M4 18v-5a8 8 0 0116 0v5"/><path d="M8 18v-4M12 18v-6M16 18v-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0114 0"/><path d="M16 4.5a3.5 3.5 0 010 7M22 20a7 7 0 00-4-6.3"/></symbol>
+  <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+</svg>
+
+<!-- SIGN IN -->
+<div id="login" hidden>
+  <form class="login-box" onsubmit="event.preventDefault();doLogin()">
+    <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span>SthapnaCorp</div>
+    <h1>Admin</h1>
+    <p>Sign in to see enquiries, orders and Sthapna Setu.</p>
+    <label class="field">Password<input class="input" type="password" id="admin-pass" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" id="admin-remember" checked> Keep me signed in on this device for 30 days</label>
+    <button class="btn btn-primary btn-block" type="submit">Sign in</button>
+    <div class="login-err" id="login-err" hidden></div>
+  </form>
 </div>
 
-<!-- ADMIN -->
-<div id="admin-screen">
-  <nav class="admin-nav">
-    <div class="admin-nav-left">
-      <div class="login-logo-icon" style="width:30px;height:30px;padding:4px 4px 0;border-radius:6px"><div class="b1"></div><div class="b2"></div><div class="b3"></div><div class="dot"></div></div>
-      <span class="admin-nav-title">SthapnaCorp Admin</span>
-      <span class="admin-nav-badge">Internal use only</span>
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><span class="brand-mark"><i></i><i></i><i></i></span>SthapnaCorp <small>Admin</small></div>
+    <div class="row" style="gap:6px">
+      <span class="small hide-sm top-time" id="last-refresh"></span>
+      <button class="btn btn-sm" onclick="refreshAll()">Refresh</button>
+      <a class="btn btn-sm hide-sm" href="/" target="_blank" rel="noopener">View website</a>
+      <button class="btn btn-sm hide-sm" onclick="doLogout()">Sign out</button>
     </div>
-    <div class="admin-nav-right">
-      <span style="font-size:13px;color:rgba(255,255,255,0.6)" id="last-refresh"></span>
-      <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" onclick="refreshAll()">↺ Refresh</button>
-      <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" class="nav-export" onclick="exportCSV()">⬇ Export CSV</button>
-      <button class="btn btn-sm" style="border-color:rgba(255,255,255,0.2);color:rgba(255,255,255,0.8);background:transparent" onclick="doLogout()">Sign out</button>
-    </div>
+  </header>
+
+  <nav class="side" id="side">
+    <button class="nav-btn" data-view="home"><svg><use href="#i-home"/></svg>Needs you<span class="count" data-count="home"></span></button>
+    <button class="nav-btn" data-view="leads"><svg><use href="#i-inbox"/></svg>Enquiries<span class="count" data-count="leads"></span></button>
+    <button class="nav-btn" data-view="orders"><svg><use href="#i-orders"/></svg>Orders<span class="count" data-count="orders"></span></button>
+    <button class="nav-btn" data-view="setu"><svg><use href="#i-setu"/></svg>Sthapna Setu<span class="count" data-count="setu"></span></button>
+    <button class="nav-btn" data-view="reminders"><svg><use href="#i-bell"/></svg>Reminders</button>
+    <button class="nav-btn" data-view="dues"><svg><use href="#i-cal"/></svg>Due dates<span class="count" data-count="dues"></span></button>
+    <div class="nav-h">Other</div>
+    <button class="nav-btn" data-view="services"><svg><use href="#i-list"/></svg>Services list</button>
+    <button class="nav-btn" data-view="experts"><svg><use href="#i-people"/></svg>Expert Network</button>
+    <button class="nav-btn" data-view="apps"><svg><use href="#i-archive"/></svg>Old applications</button>
+    <button class="nav-btn" data-view="more"><svg><use href="#i-down"/></svg>Downloads and checks</button>
   </nav>
 
-  <div class="admin-body">
-    <div id="health-box" class="health" hidden></div>
-    <div class="tabs">
-      <button class="tab on" data-tab="today" onclick="showTab('today')">Today <span id="today-count"></span></button>
-      <button class="tab" data-tab="orders" onclick="showTab('orders')">Orders <span id="order-attn-count"></span></button>
-      <button class="tab" data-tab="pros" onclick="showTab('pros')">Professionals <span id="pro-pending-count"></span></button>
-      <button class="tab" data-tab="menu" onclick="showTab('menu')">Services &amp; prices</button>
-      <button class="tab" data-tab="apps" onclick="showTab('apps')">Incorporation applications</button>
-      <button class="tab" data-tab="leads" onclick="showTab('leads')">Enquiries <span id="lead-new-count"></span></button>
-      <button class="tab" data-tab="subs" onclick="showTab('subs')">Reminder subscribers</button>
-      <button class="tab" data-tab="dues" onclick="showTab('dues')">Due dates &amp; extensions <span id="watch-new-count"></span></button>
-      <button class="tab" data-tab="setu" onclick="showTab('setu')">Sthapna Setu</button>
-    </div>
-    <div id="tab-today">
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Today</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Everything that is waiting on you, oldest first: clients to call back, orders to start or move on, your in-house work, and Sthapna Setu applications, quotes and complaints.</p>
-        </div>
-        <button class="btn btn-ghost btn-sm" onclick="loadToday()">↺ Refresh</button>
-      </div>
-      <div id="today-body"><p style="color:var(--ink3)">Loading…</p></div>
-    </div>
+  <main>
+    <div class="banner info" id="demo-banner" hidden>Preview with sample data. Nothing you press here is saved or sent.</div>
+    <div class="banner" id="health-bad" hidden></div>
 
-    <div id="tab-orders" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Orders</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">New requests wait here for you to choose an expert: pick one from the list (★ = suggested by work type, city, workload and rating), or choose <strong>Offer to best match</strong>. The expert has 12 hours to accept; if they decline or don't respond, the request comes back to you. Customers pay SthapnaCorp; experts start only after payment. Pass the expert's professional fee to them after completion and click <strong>Paid out</strong>; the platform fee is SthapnaCorp's revenue.</p>
-        </div>
-        <button class="btn btn-ghost btn-sm" onclick="exportOrdersCSV()">⬇ Export orders</button>
-      </div>
-      <div class="admin-stats" style="grid-template-columns:repeat(5,1fr)">
-        <div class="stat-card"><div class="stat-num" id="o-total">0</div><div class="stat-lbl">Total orders</div></div>
-        <div class="stat-card"><div class="stat-num" id="o-attn" style="color:#9B1C1C">0</div><div class="stat-lbl">Needs an expert / payment</div></div>
-        <div class="stat-card"><div class="stat-num" id="o-wait" style="color:#b8600a">0</div><div class="stat-lbl">Waiting for acceptance</div></div>
-        <div class="stat-card"><div class="stat-num" id="o-active" style="color:var(--navy)">0</div><div class="stat-lbl">In progress</div></div>
-        <div class="stat-card"><div class="stat-num" id="o-done" style="color:var(--green)">0</div><div class="stat-lbl">Completed · sales <span id="o-gmv">₹0</span> · platform revenue <span id="o-fee">₹0</span> · payouts due <span id="o-due">₹0</span></div></div>
-      </div>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Order</th><th>Service</th><th>Customer</th><th>Status</th><th>Expert</th><th>Money</th><th>Notes &amp; chat</th></tr></thead>
-        <tbody id="orders-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="orders-empty" hidden><div class="empty-title">No orders yet</div><p style="font-size:14px">Orders placed at sthapnacorp.com/order appear here.</p></div></div>
-    </div>
+    <!-- NEEDS YOU -->
+    <section id="v-home" data-v>
+      <div class="view-h"><div><h1>Needs you</h1><p>Everything waiting on you, oldest first.</p></div></div>
+      <div class="tiles" id="home-tiles"></div>
+      <div id="home-body"><p class="muted">Loading…</p></div>
+    </section>
 
-    <div id="tab-pros" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Professionals</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Verify the membership number with ICSI / ICAI / ICMAI / Bar Council before approving. Approved professionals receive matching orders by email. Register yourself here too (via /partners) so orders in your areas come to you.</p>
-        </div>
-      </div>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Applied</th><th>Professional</th><th>Contact</th><th>City</th><th>Work types</th><th>Load</th><th>Status</th><th>Notes</th></tr></thead>
-        <tbody id="pros-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="pros-empty" hidden><div class="empty-title">No professionals yet</div><p style="font-size:14px">Share sthapnacorp.com/partners with CS, CA and legal professionals you trust.</p></div></div>
-    </div>
+    <!-- ENQUIRIES -->
+    <section id="v-leads" data-v hidden>
+      <div class="view-h"><div><h1>Enquiries</h1><p>Website enquiries, Sthapna Setu call-backs and licence finder requests. Call new ones the same day.</p></div>
+        <input class="input search" type="search" placeholder="Search name, phone, service" oninput="LEADQ=this.value;renderLeads()"></div>
+      <div class="chips" id="lead-chips"></div>
+      <div class="list" id="lead-list"></div>
+    </section>
 
-    <div id="tab-menu" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Services &amp; prices</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Your menu. Price = the expert's professional fee. Customers see it plus SthapnaCorp's platform fee (15%, minimum ₹199) as one all-in price, with the split shown at checkout. Leave the price blank for "Quote in 1 working day": the expert sends a quote. Untick "shown" to hide a service. Changes save automatically and appear on the site within 2 minutes.</p>
-        </div>
-      </div>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Service</th><th>Price (₹)</th><th>Turnaround</th><th>Note shown to customer</th><th>Visible</th></tr></thead>
-        <tbody id="menu-body"></tbody>
-      </table></div></div>
-    </div>
+    <!-- ORDERS -->
+    <section id="v-orders" data-v hidden>
+      <div class="view-h"><div><h1>Orders</h1><p>Requests placed on the website or made from an enquiry. The SthapnaCorp team sends the quote, collects payment, posts each step and uploads the final documents.</p></div>
+        <input class="input search" type="search" placeholder="Search ref, client, service" oninput="ORDERQ=this.value;renderOrders()"></div>
+      <div class="chips" id="order-chips"></div>
+      <div class="list" id="order-list"></div>
+    </section>
 
-    <div id="tab-apps" hidden>
-    <div class="admin-header">
-      <div>
-        <h1 style="font-size:26px;color:var(--navy)">Applications</h1>
-        <p style="font-size:14px;color:var(--ink3);margin-top:3px">Older applications from the previous registration form. New company registrations now arrive as Orders.</p>
-      </div>
-      <div style="font-size:13px;color:var(--ink3)" id="app-count"></div>
-    </div>
+    <!-- SETU -->
+    <section id="v-setu" data-v hidden>
+      <div class="view-h"><div><h1>Sthapna Setu</h1><p>Provider applications and listings, quote requests with the fee on each accepted quote, and complaints with their 48-hour and one-month dates.</p></div></div>
+      <div class="seg" id="setu-seg"></div>
+      <div id="setu-body"></div>
+    </section>
 
-    <!-- Stats -->
-    <div class="admin-stats">
-      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-lbl">Total applications</div></div>
-      <div class="stat-card"><div class="stat-num" id="stat-paid" style="color:var(--green)">0</div><div class="stat-lbl">Name fee paid</div></div>
-      <div class="stat-card"><div class="stat-num" id="stat-pending" style="color:#b8600a">0</div><div class="stat-lbl">Name pending</div></div>
-      <div class="stat-card"><div class="stat-num" id="stat-approved" style="color:var(--navy)">0</div><div class="stat-lbl">Name approved</div></div>
-      <div class="stat-card"><div class="stat-num" id="stat-coi" style="color:var(--gold)">0</div><div class="stat-lbl">COI issued</div></div>
-    </div>
+    <!-- REMINDERS -->
+    <section id="v-reminders" data-v hidden>
+      <div class="view-h"><div><h1>Reminders</h1><p>People who signed up for free reminders. The site emails them by itself every morning; each reminder is a chance to offer the renewal or filing.</p></div>
+        <button class="btn btn-sm" onclick="runReminders()">Send today's reminders now</button></div>
+      <div class="seg" id="rem-seg"><button class="on" data-k="lic" onclick="remSeg('lic')">Licence renewals</button><button data-k="fil" onclick="remSeg('fil')">Filing deadlines</button></div>
+      <div class="list" id="rem-list"></div>
+    </section>
 
-    <!-- Table -->
-    <div class="table-wrap">
-      <div class="table-header">
-        <div class="table-title">All Applications</div>
-        <input class="search-input" type="text" placeholder="🔍 Search by name, email, company..." oninput="filterTable(this.value)">
-      </div>
-      <div style="overflow-x:auto">
-        <table id="apps-table">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Applied on</th>
-              <th>Applicant</th>
-              <th>Company name (Option 1)</th>
-              <th>Entity</th>
-              <th>Payment</th>
-              <th>Filing status</th>
-              <th>Payment ID</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="apps-tbody"></tbody>
-        </table>
-      </div>
-      <div class="empty-state" id="empty-state" style="display:none">
-        <div class="empty-icon">📋</div>
-        <div class="empty-title">No applications yet</div>
-        <p style="font-size:14px">Applications will appear here once clients complete the name application and payment on sthapnacorp.com</p>
-      </div>
-    </div>
-    </div>
-
-    <div id="tab-leads" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Enquiries</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Contact-form leads from the website. Call new ones the same day.</p>
-        </div>
-        <button class="btn btn-ghost btn-sm" onclick="exportLeadsCSV()">⬇ Export enquiries</button>
-      </div>
-      <div class="admin-stats" style="grid-template-columns:repeat(4,1fr)">
-        <div class="stat-card"><div class="stat-num" id="lead-total">0</div><div class="stat-lbl">Total enquiries</div></div>
-        <div class="stat-card"><div class="stat-num" id="lead-new" style="color:#b8600a">0</div><div class="stat-lbl">New, not contacted</div></div>
-        <div class="stat-card"><div class="stat-num" id="lead-month" style="color:var(--navy)">0</div><div class="stat-lbl">Last 30 days</div></div>
-        <div class="stat-card"><div class="stat-num" id="lead-won" style="color:var(--green)">0</div><div class="stat-lbl">Won</div></div>
-      </div>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Received</th><th>Name</th><th>Contact</th><th>Service</th><th>Message</th><th>Came from</th><th>Status</th><th>Notes</th><th>Make it an order</th></tr></thead>
-        <tbody id="leads-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="leads-empty" hidden><div class="empty-title">No enquiries yet</div><p style="font-size:14px">Contact-form submissions from sthapnacorp.com appear here.</p></div></div>
-    </div>
-
-    <div id="tab-subs" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Reminder subscribers</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">People who asked for deadline emails. Reminders go out daily at 8 am IST; each one is a chance to offer the filing.</p>
-        </div>
-        <button class="btn btn-navy btn-sm" onclick="runReminders()">Send due reminders now</button>
-      </div>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Joined</th><th>Name</th><th>Email</th><th>Mobile</th><th>Company</th><th>Entity</th><th>Also</th><th>Active</th></tr></thead>
-        <tbody id="subs-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="subs-empty" hidden><div class="empty-title">No subscribers yet</div></div></div>
-      <h2 style="font-size:20px;color:var(--navy);margin:28px 0 4px">Licence renewal reminders</h2>
-      <p style="font-size:14px;color:var(--ink3);margin:0 0 10px">From the free reminder page on Sthapna Setu. Each person is emailed 60, 30 and 7 days before their licence expires; soonest first.</p>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Expires</th><th>Licence</th><th>Where</th><th>Name</th><th>Email</th><th>Mobile</th><th>Sent</th><th>Active</th></tr></thead>
-        <tbody id="lrem-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="lrem-empty" hidden><div class="empty-title">No licence reminders yet</div></div></div>
-    </div>
-
-    <div id="tab-dues" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Due dates &amp; extensions</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Every morning at 8 am IST the site checks MCA, CBDT, CBIC-GST, PIB and news for extensions and emails you what it finds. Approve an extension here and the website calendar, deadline bar, late-fee calculator and reminder emails all switch to the new date.</p>
-        </div>
-        <button class="btn btn-navy btn-sm" id="watch-btn" onclick="checkSources()">Check official sources now</button>
-      </div>
-
-      <h2 class="dues-h">Announcements to review</h2>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Found</th><th>Announcement</th><th>Source</th><th>Action</th></tr></thead>
-        <tbody id="watch-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="watch-empty" hidden><div class="empty-title">Nothing new to review</div><p style="font-size:14px">New announcements about extensions will appear here and in your email.</p></div></div>
-      <details style="margin-top:10px"><summary style="cursor:pointer;font-size:14px;color:var(--navy)">Earlier announcements (<span id="watch-old-count">0</span>) — already reviewed, or already listed when checking started</summary>
-        <div class="table-wrap" style="margin-top:8px"><div style="overflow-x:auto"><table>
-          <thead><tr><th>Date</th><th>Announcement</th><th>Source</th><th>Status</th><th></th></tr></thead>
-          <tbody id="watch-old-tbody"></tbody>
-        </table></div></div>
-      </details>
-
-      <h2 class="dues-h" id="ovr-form-h">Add an extension</h2>
-      <form class="table-wrap" id="ovr-form" style="padding:18px 20px" onsubmit="saveOverride(event)">
+    <!-- DUE DATES -->
+    <section id="v-dues" data-v hidden>
+      <div class="view-h"><div><h1>Due dates and extensions</h1><p>Every morning the site checks MCA, CBDT, CBIC-GST, PIB and news for extensions and emails you what it finds. Save one here and the website calendar, deadline bar, late-fee calculator and reminder emails all move to the new date.</p></div>
+        <button class="btn btn-sm" id="watch-btn" onclick="checkSources()">Check official sources now</button></div>
+      <h2 class="section-h" style="margin-top:0">Announcements to review</h2>
+      <div class="list" id="watch-list"></div>
+      <details class="card fold" style="margin-top:10px"><summary>Earlier announcements (<span id="watch-old-count">0</span>)</summary><div class="list" id="watch-old"></div></details>
+      <h2 class="section-h" id="ovr-form-h">Add an extension</h2>
+      <form class="card form-card" id="ovr-form" onsubmit="saveOverride(event)">
         <input type="hidden" name="item_id">
-        <div class="ovr-grid">
-          <label>Form<select class="status-select" name="form_key" required></select></label>
-          <label>Financial year<select class="status-select" name="fy_end"></select></label>
-          <label>or original due date<input class="status-select" type="date" name="original_due"></label>
-          <label>New due date<input class="status-select" type="date" name="new_due" required></label>
-          <label>Type<select class="status-select" name="kind"><option value="extension">Due date extended</option><option value="fee_waiver">Additional fee waived until</option></select></label>
+        <div class="grid2">
+          <label class="field">Form<select class="input" name="form_key" required></select></label>
+          <label class="field">Financial year<select class="input" name="fy_end"></select></label>
+          <label class="field">or original due date<input class="input" type="date" name="original_due"></label>
+          <label class="field">New due date<input class="input" type="date" name="new_due" required></label>
+          <label class="field">Type<select class="input" name="kind"><option value="extension">Due date extended</option><option value="fee_waiver">Additional fee waived until</option></select></label>
         </div>
-        <label class="ovr-wide">Note shown to clients (optional)<input class="status-select" name="note" maxlength="500" placeholder="e.g. Extended for companies requiring tax audit"></label>
-        <label class="ovr-wide">Official circular / notification link<input class="status-select" name="source_url" type="url" maxlength="500" placeholder="https://..."></label>
-        <label class="ovr-wide">Circular title<input class="status-select" name="source_title" maxlength="300" placeholder="e.g. CBDT Circular No. 10/2026"></label>
-        <label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" name="notify" checked> Email subscribers who are affected</label>
-        <p style="font-size:13px;color:var(--ink3);margin-bottom:10px">Pick the financial year for annual filings (AOC-4, MGT-7, ITR, LLP forms, tax audit, GSTR-9). For monthly or quarterly filings (GSTR-1, GSTR-3B, TDS, advance tax, MSME-1), enter the original due date. If an extension covers only some cases, give the original date too (e.g. ITR-5 originally due 31 Oct moves only audited LLPs).</p>
-        <button class="btn btn-navy btn-sm" type="submit">Save extension</button>
-        <button class="btn btn-ghost btn-sm" type="button" onclick="resetOverrideForm()">Clear</button>
+        <label class="field">Note shown to clients (optional)<input class="input" name="note" maxlength="500" placeholder="e.g. Extended for companies requiring tax audit"></label>
+        <label class="field">Official circular or notification link<input class="input" name="source_url" type="url" maxlength="500" placeholder="https://..."></label>
+        <label class="field">Circular title<input class="input" name="source_title" maxlength="300" placeholder="e.g. CBDT Circular No. 10/2026"></label>
+        <label class="check" style="margin:0"><input type="checkbox" name="notify" checked> Email subscribers who are affected</label>
+        <p class="small muted">Pick the financial year for annual filings (AOC-4, MGT-7, ITR, LLP forms, tax audit, GSTR-9). For monthly or quarterly filings (GSTR-1, GSTR-3B, TDS, advance tax, MSME-1), enter the original due date instead.</p>
+        <div class="row"><button class="btn btn-primary" type="submit">Save extension</button><button class="btn" type="button" onclick="resetOverrideForm()">Clear</button></div>
       </form>
+      <h2 class="section-h">Extensions in force</h2>
+      <div class="list" id="ovr-list"></div>
+      <h2 class="section-h">Sources checked</h2>
+      <div class="list" id="src-list"></div>
+    </section>
 
-      <h2 class="dues-h">Extensions in force</h2>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Form</th><th>Applies to</th><th>New date</th><th>Type</th><th>Source</th><th>Subscribers told</th><th></th></tr></thead>
-        <tbody id="ovr-tbody"></tbody>
-      </table></div>
-      <div class="empty-state" id="ovr-empty" hidden><div class="empty-title">No extensions in force</div><p style="font-size:14px">The website shows the regular statutory due dates.</p></div></div>
+    <!-- SERVICES -->
+    <section id="v-services" data-v hidden>
+      <div class="view-h"><div><h1>Services list</h1><p>The services clients can choose when they place a request. Prices stay off the website: every request gets a written quote from you. Changes save as you type and show on the site within a few minutes.</p></div></div>
+      <div id="svc-list"></div>
+    </section>
 
-      <h2 class="dues-h">Sources checked</h2>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Source</th><th>Last checked</th><th>Result</th></tr></thead>
-        <tbody id="src-tbody"></tbody>
-      </table></div></div>
-    </div>
-    <div id="tab-setu" hidden>
-      <div class="admin-header">
-        <div>
-          <h1 style="font-size:26px;color:var(--navy)">Sthapna Setu</h1>
-          <p style="font-size:14px;color:var(--ink3);margin-top:3px">Provider applications, checks and listings; quote requests and the fee due for each accepted quote; complaints with their 48-hour and one-month dates. A provider goes live only when every check is ticked and you press <strong>List</strong>, which emails them their private requests link.</p>
-        </div>
+    <!-- EXPERTS -->
+    <section id="v-experts" data-v hidden>
+      <div class="view-h"><div><h1>Expert Network</h1><p>Sign-ups from the Expert Network page. Nothing here needs you: orders are handled by the SthapnaCorp team.</p></div></div>
+      <div class="list" id="pro-list"></div>
+    </section>
+
+    <!-- OLD APPLICATIONS -->
+    <section id="v-apps" data-v hidden>
+      <div class="view-h"><div><h1>Old applications</h1><p>From the previous company registration form. New requests arrive as Orders.</p></div></div>
+      <div class="list" id="app-list"></div>
+    </section>
+
+    <!-- MORE -->
+    <section id="v-more" data-v hidden>
+      <div class="view-h"><div><h1>More</h1></div></div>
+      <div class="more-list">
+        <button class="card" onclick="go('reminders')"><span><b>Reminders</b><span class="sub">Licence renewal and filing reminder sign-ups</span></span><span aria-hidden="true">›</span></button>
+        <button class="card" onclick="go('dues')"><span><b>Due dates and extensions <span class="pill gold" data-count="dues"></span></b><span class="sub">Move a due date on the site when the government extends it</span></span><span aria-hidden="true">›</span></button>
+        <button class="card" onclick="go('services')"><span><b>Services list</b><span class="sub">What clients can choose, turnaround and notes</span></span><span aria-hidden="true">›</span></button>
+        <button class="card" onclick="go('experts')"><span><b>Expert Network</b><span class="sub">Sign-ups from the Expert Network page</span></span><span aria-hidden="true">›</span></button>
+        <button class="card" onclick="go('apps')"><span><b>Old applications</b><span class="sub">From the previous registration form</span></span><span aria-hidden="true">›</span></button>
       </div>
-      <div id="setu-admin-demo" class="health" hidden>Preview: sample data. Changes here are not saved.</div>
-      <h2 class="dues-h">Providers <span id="setu-p-count"></span></h2>
-      <div id="setu-providers"></div>
-      <h2 class="dues-h">Quote requests</h2>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Ref</th><th>Date</th><th>Service and area</th><th>Provider</th><th>Customer</th><th>Status</th><th>Quote</th><th>Our fee</th><th>Rating</th></tr></thead>
-        <tbody id="setu-req-tbody"></tbody>
-      </table></div></div>
-      <h2 class="dues-h">Complaints</h2>
-      <div class="table-wrap"><div style="overflow-x:auto"><table>
-        <thead><tr><th>Ticket</th><th>Received</th><th>From</th><th>Complaint</th><th>Acknowledge by</th><th>Resolve by</th><th>Status</th></tr></thead>
-        <tbody id="setu-c-tbody"></tbody>
-      </table></div></div>
-    </div>
-  </div>
+      <h2 class="section-h">Downloads</h2>
+      <div class="row"><button class="btn" onclick="exportLeadsCSV()">Enquiries (CSV)</button><button class="btn" onclick="exportOrdersCSV()">Orders (CSV)</button><button class="btn" onclick="exportSetuCSV()">Setu providers (CSV)</button><button class="btn" onclick="exportAppsCSV()">Old applications (CSV)</button></div>
+      <h2 class="section-h">Website check</h2>
+      <div class="card" id="health-card"><span class="muted">Checking…</span></div>
+      <div class="row" style="margin-top:16px"><a class="btn" href="/" target="_blank" rel="noopener">View website</a><button class="btn btn-danger" onclick="doLogout()">Sign out</button></div>
+    </section>
+  </main>
+
+  <nav class="bottom" id="bottom">
+    <button data-view="home"><svg><use href="#i-home"/></svg>Needs you<span class="count" data-count="home"></span></button>
+    <button data-view="leads"><svg><use href="#i-inbox"/></svg>Enquiries<span class="count" data-count="leads"></span></button>
+    <button data-view="orders"><svg><use href="#i-orders"/></svg>Orders<span class="count" data-count="orders"></span></button>
+    <button data-view="setu"><svg><use href="#i-setu"/></svg>Setu<span class="count" data-count="setu"></span></button>
+    <button data-view="more"><svg><use href="#i-more"/></svg>More<span class="count" data-count="dues"></span></button>
+  </nav>
 </div>
 
-<!-- DETAIL MODAL -->
-<div class="modal-overlay" id="modal-overlay" onclick="if(event.target===this)closeModal()">
-  <div class="modal">
-    <div class="modal-header">
-      <div>
-        <div class="modal-title" id="modal-company-name">Application Details</div>
-        <div style="font-size:13px;color:var(--ink3);margin-top:2px" id="modal-app-date"></div>
-      </div>
-      <button class="modal-close" onclick="closeModal()">✕</button>
-    </div>
-    <div class="modal-body" id="modal-body"></div>
-    <div class="modal-footer">
-      <div style="display:flex;gap:10px;align-items:center">
-        <span style="font-size:13px;color:var(--ink3)">Filing status:</span>
-        <select class="status-select" id="modal-status-select" onchange="updateStatus(this.value)">
-          <option value="name_pending">⏳ Name approval pending</option>
-          <option value="name_approved">✅ Name approved</option>
-          <option value="details_received">📋 Details received</option>
-          <option value="spice_filed">📤 SPICe+ filed</option>
-          <option value="roc_review">🔍 ROC under review</option>
-          <option value="coi_issued">🎉 COI issued</option>
-        </select>
-      </div>
-      <div style="display:flex;gap:10px">
-        <button class="btn btn-danger btn-sm" onclick="deleteApplication()">🗑 Delete</button>
-        <button class="btn btn-navy btn-sm" onclick="saveNotes()">💾 Save notes</button>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal()">Close</button>
-      </div>
-    </div>
+<!-- DETAILS PANEL -->
+<div class="sheet-bg" id="sheet" hidden onclick="if(event.target===this)closeSheet()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="sheet-h"><div><h2 id="sheet-title"></h2><p id="sheet-sub"></p></div><button class="x" onclick="closeSheet()" aria-label="Close">×</button></div>
+    <div class="sheet-b" id="sheet-body"></div>
   </div>
 </div>
+<div class="toast" id="toast" role="status" hidden></div>
 
-<script>
-let ADMIN_PASS = '';
-const STORAGE_KEY = 'sthapnacorp_applications';
-let allApps = [];
-let currentAppId = null;
-
-// ── AUTH ──
-function enterAdmin(health){
-  showHealth(health);
-  document.getElementById('login-err').style.display='none';
-  document.getElementById('login-screen').style.display='none';
-  document.getElementById('admin-screen').style.display='block';
-  loadApplications().catch(e=>{ const es=document.getElementById('empty-state'); es.style.display='block'; es.querySelector('p').textContent='Could not load applications: '+e.message; });
-  loadLeads().catch(()=>{});
-  loadPros().then(loadOrders).catch(e=>alert('Could not load orders: '+e.message));
-  loadToday().catch(()=>{});
-}
-// Signed in on this device before? Open straight away.
-(async function(){
-  try {
-    const r = await fetch('/api/status', {headers:{'x-admin-session':'1'}});
-    if(r.status===200) enterAdmin(await r.json());
-  } catch(e){}
-})();
-async function doLogin(){
-  ADMIN_PASS = document.getElementById('admin-pass').value;
-  const err = document.getElementById('login-err');
-  let status = 0, health = null;
-  try {
-    const r = await fetch('/api/status', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1','x-admin-remember':document.getElementById('admin-remember').checked?'1':'0'}});
-    status = r.status;
-    if(status===200) health = await r.json();
-  }
-  catch(e){ err.textContent = 'Could not reach the server: ' + e.message; err.style.display='block'; return; }
-  if(status===200){
-    enterAdmin(health);
-  } else if(status!==401){
-    err.textContent = 'Server error (HTTP '+status+'). Check ADMIN_PASSWORD in Vercel.';
-    err.style.display='block';
-  } else {
-    ADMIN_PASS = '';
-    err.textContent = 'Incorrect password. Please try again.';
-    err.style.display='block';
-    document.getElementById('admin-pass').value='';
-    document.getElementById('admin-pass').focus();
-  }
-}
-function doLogout(){
-  ADMIN_PASS = '';
-  fetch('/api/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'logout'})}).catch(()=>{});
-  document.getElementById('admin-screen').style.display='none';
-  document.getElementById('login-screen').style.display='flex';
-  document.getElementById('admin-pass').value='';
-}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
-
-// ── LOAD DATA ──
-async function loadApplications(){
-  const resp = await fetch('/api/applications', { headers: {'x-admin-password':ADMIN_PASS,'x-admin-session':'1'} });
-  if(resp.status===401) return false;
-  if(!resp.ok) throw new Error('HTTP '+resp.status);
-  allApps = await resp.json();
-  renderTable(allApps);
-  updateStats(allApps);
-  const el=document.getElementById('last-refresh');
-  if(el)el.textContent='Last updated: '+new Date().toLocaleTimeString('en-IN');
-  return true;
-}
-async function refreshAll(){
-  try {
-    fetch('/api/status',{headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}}).then(r=>r.ok?r.json():null).then(showHealth).catch(()=>{});
-    if(!(await loadApplications())) return doLogout();
-    await loadLeads();
-    await loadPros(); await loadOrders();
-    if(!document.getElementById('tab-subs').hidden) await loadSubs();
-    await loadDues().catch(()=>{});
-  } catch(e){ alert('Refresh failed: '+e.message); }
-}
-
-function updateStats(apps){
-  document.getElementById('stat-total').textContent = apps.length;
-  document.getElementById('stat-paid').textContent   = apps.filter(a=>a.payment_status==='paid').length;
-  document.getElementById('stat-pending').textContent= apps.filter(a=>a.filing_status==='name_pending').length;
-  document.getElementById('stat-approved').textContent=apps.filter(a=>['name_approved','details_received','spice_filed','roc_review'].includes(a.filing_status)).length;
-  document.getElementById('stat-coi').textContent    = apps.filter(a=>a.filing_status==='coi_issued').length;
-  const el=document.getElementById('app-count');
-  if(el)el.textContent=apps.length+' application'+(apps.length!==1?'s':'');
-}
-
-function renderTable(apps){
-  const tbody=document.getElementById('apps-tbody');
-  const empty=document.getElementById('empty-state');
-  if(!apps.length){tbody.innerHTML='';empty.style.display='block';return;}
-  empty.style.display='none';
-  tbody.innerHTML = apps.map((a,i)=>`
-    <tr onclick="openModal(${esc(JSON.stringify(String(a.id)))})">
-      <td class="mono" style="color:var(--ink3)">${String(i+1).padStart(3,'0')}</td>
-      <td class="mono" style="font-size:12px">${formatDate(a.created_at)}</td>
-      <td>
-        <div style="font-weight:600">${esc(a.applicant_name||'—')}</div>
-        <div style="font-size:12px;color:var(--ink3)">${esc(a.applicant_email||'—')}</div>
-      </td>
-      <td>
-        <div style="font-weight:500;color:var(--navy)">${esc(a.name_option1||'—')}</div>
-        ${a.name_option2?`<div style="font-size:12px;color:var(--ink3)">Alt: ${esc(a.name_option2)}</div>`:''}
-      </td>
-      <td><span style="font-size:13px">${entityLabel(a.entity_type)}</span></td>
-      <td><span class="badge ${a.payment_status==='paid'?'badge-paid':'badge-unpaid'}">${a.payment_status==='paid'?'✓ ₹2,000 paid':'Unpaid'}</span></td>
-      <td><span class="badge ${statusBadgeClass(a.filing_status)}">${statusLabel(a.filing_status)}</span></td>
-      <td class="mono" style="font-size:11px;color:var(--ink3)">${a.razorpay_id||'—'}</td>
-      <td onclick="event.stopPropagation()">
-        <button class="btn btn-ghost btn-sm" onclick="openModal(${esc(JSON.stringify(String(a.id)))})">View →</button>
-      </td>
-    </tr>`).join('');
-}
-
-function filterTable(q){
-  if(!q.trim()){renderTable(allApps);return;}
-  const lq=q.toLowerCase();
-  renderTable(allApps.filter(a=>
-    (a.applicant_name||'').toLowerCase().includes(lq)||
-    (a.applicant_email||'').toLowerCase().includes(lq)||
-    (a.name_option1||'').toLowerCase().includes(lq)||
-    (a.name_option2||'').toLowerCase().includes(lq)||
-    (a.razorpay_id||'').toLowerCase().includes(lq)
-  ));
-}
-
-// ── MODAL ──
-function openModal(id){
-  const app=allApps.find(a=>a.id===id);
-  if(!app)return;
-  currentAppId=id;
-  document.getElementById('modal-company-name').textContent=app.name_option1||'Application';
-  document.getElementById('modal-app-date').textContent='Submitted on '+formatDate(app.created_at)+' · ID: '+app.id;
-  document.getElementById('modal-status-select').value=app.filing_status||'name_pending';
-
-  const dirs = app.directors||[];
-  const s5 = app.section5||{};
-
-  document.getElementById('modal-body').innerHTML = `
-    <!-- Applicant -->
-    <div class="section-title">👤 Applicant details</div>
-    <div class="detail-grid" style="margin-bottom:20px">
-      <div class="detail-row"><span class="detail-key">Full name</span><span class="detail-val">${esc(app.applicant_name||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Email</span><span class="detail-val mono">${esc(app.applicant_email||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Mobile</span><span class="detail-val mono">${esc(app.applicant_mobile||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Applied on</span><span class="detail-val">${formatDate(app.created_at)}</span></div>
-    </div>
-
-    <!-- Name Application -->
-    <div class="section-title">🏢 Name application</div>
-    <div class="detail-grid" style="margin-bottom:20px">
-      <div class="detail-row"><span class="detail-key">Entity type</span><span class="detail-val">${entityLabel(app.entity_type)}</span></div>
-      <div class="detail-row"><span class="detail-key">NIC code</span><span class="detail-val mono">${esc(app.nic_code||'—')}</span></div>
-      <div class="detail-row detail-full"><span class="detail-key">Name Option 1 (preferred)</span><span class="detail-val" style="color:var(--navy);font-size:16px">${esc(app.name_option1||'—')}</span></div>
-      <div class="detail-row detail-full"><span class="detail-key">Name Option 2 (alternate)</span><span class="detail-val">${esc(app.name_option2||'—')}</span></div>
-      <div class="detail-row detail-full"><span class="detail-key">Main Object 1</span><span class="detail-val">${esc(app.main_object_1||'—')}</span></div>
-      ${app.main_object_2?`<div class="detail-row detail-full"><span class="detail-key">Main Object 2</span><span class="detail-val">${esc(app.main_object_2)}</span></div>`:''}
-      ${app.main_object_3?`<div class="detail-row detail-full"><span class="detail-key">Main Object 3</span><span class="detail-val">${esc(app.main_object_3)}</span></div>`:''}
-    </div>
-
-    <!-- Payment -->
-    <div class="section-title">💳 Payment</div>
-    <div class="detail-grid" style="margin-bottom:20px">
-      <div class="detail-row"><span class="detail-key">Name fee (₹2,000)</span><span class="detail-val"><span class="badge ${app.payment_status==='paid'?'badge-paid':'badge-unpaid'}">${app.payment_status==='paid'?'✓ Paid':'Unpaid'}</span></span></div>
-      <div class="detail-row"><span class="detail-key">Razorpay Payment ID</span><span class="detail-val mono">${esc(app.razorpay_id||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Payment time</span><span class="detail-val">${app.paid_at?formatDate(app.paid_at):'—'}</span></div>
-      <div class="detail-row"><span class="detail-key">Filing status</span><span class="detail-val"><span class="badge ${statusBadgeClass(app.filing_status)}">${statusLabel(app.filing_status)}</span></span></div>
-    </div>
-
-    <!-- Company Details (if filled) -->
-    ${app.company_email ? `
-    <div class="section-title">🏛 Company details</div>
-    <div class="detail-grid" style="margin-bottom:20px">
-      <div class="detail-row"><span class="detail-key">Company email</span><span class="detail-val mono">${esc(app.company_email||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Company mobile</span><span class="detail-val mono">${esc(app.company_mobile||'—')}</span></div>
-      <div class="detail-row detail-full"><span class="detail-key">Registered office address</span><span class="detail-val">${esc(app.office_address||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">State / ROC</span><span class="detail-val">${esc(app.office_state||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Office ownership</span><span class="detail-val">${esc(app.ownership||'—')}</span></div>
-      <div class="detail-row"><span class="detail-key">Authorised capital</span><span class="detail-val mono">₹${Number(app.auth_capital||0).toLocaleString('en-IN')}</span></div>
-      <div class="detail-row"><span class="detail-key">Paid-up capital</span><span class="detail-val mono">₹${Number(app.paidup_capital||0).toLocaleString('en-IN')}</span></div>
-      <div class="detail-row"><span class="detail-key">Face value per share</span><span class="detail-val mono">₹${esc(app.face_value||10)}</span></div>
-    </div>` : '<div style="padding:12px 0 20px;font-size:14px;color:var(--ink3);font-style:italic">Company details not yet filled — awaiting name approval.</div>'}
-
-    <!-- Section 5 -->
-    ${s5.s5a_din !== undefined ? `
-    <div class="section-title">📊 SPICe+ Section 5 — Subscribers & directors</div>
-    <table class="subs-mini-table" style="margin-bottom:20px">
-      <thead><tr><th>Description</th><th>Having DIN</th><th>Not having DIN</th></tr></thead>
-      <tbody>
-        <tr><td>(a) Total first subscribers</td><td>${s5.s5a_din||0}</td><td>${s5.s5a_nodin||0}</td></tr>
-        <tr><td>(b) Non-individual subscribers</td><td>N/A</td><td>${s5.s5b_nodin||0}</td></tr>
-        <tr><td>(c) Individual subscriber-cum-directors</td><td>${s5.s5c_din||0}</td><td>${s5.s5c_nodin||0}</td></tr>
-        <tr><td>(d) Total directors</td><td>${s5.s5d_din||0}</td><td>${s5.s5d_nodin||0}</td></tr>
-      </tbody>
-    </table>` : ''}
-
-    <!-- Directors -->
-    ${dirs.length ? `
-    <div class="section-title">👥 Director details (${dirs.length})</div>
-    <div style="margin-bottom:20px">
-      ${dirs.map((d,i)=>`
-      <div class="director-card">
-        <div class="director-name">Director ${i+1} — ${esc(d.name||'—')} <span style="font-size:12px;color:var(--ink3);font-family:'Inter',sans-serif;font-weight:400">${esc(d.role||'')}</span></div>
-        <div class="detail-grid">
-          <div class="detail-row"><span class="detail-key">DIN</span><span class="detail-val mono">${esc(d.din||'Not yet assigned')}</span></div>
-          <div class="detail-row"><span class="detail-key">DIN status</span><span class="detail-val">${esc(d.din_status||'—')}</span></div>
-          <div class="detail-row"><span class="detail-key">Personal email</span><span class="detail-val mono">${esc(d.email||'—')}</span></div>
-          <div class="detail-row"><span class="detail-key">Personal mobile</span><span class="detail-val mono">${esc(d.mobile||'—')}</span></div>
-          <div class="detail-row"><span class="detail-key">DSC</span><span class="detail-val">${d.dsc==='yes'?'✅ Has DSC':'❌ To be arranged'}</span></div>
-          ${d.shares?`<div class="detail-row"><span class="detail-key">Shares subscribing</span><span class="detail-val mono">${Number(d.shares).toLocaleString('en-IN')}</span></div>`:''}
-        </div>
-      </div>`).join('')}
-    </div>` : ''}
-
-    <!-- Admin notes -->
-    <div class="section-title">📝 Internal notes</div>
-    <textarea class="notes-area" id="admin-notes" placeholder="Add internal notes, SRN number, CA/CS assigned, follow-up actions...">${esc(app.admin_notes||'')}</textarea>
-  `;
-  document.getElementById('modal-overlay').classList.add('open');
-}
-
-function closeModal(){
-  document.getElementById('modal-overlay').classList.remove('open');
-  document.querySelector('.modal-footer').style.display='';
-  currentAppId=null;
-}
-
-async function updateStatus(val){
-  if(!currentAppId)return;
-  try {
-    await fetch('/api/applications?id='+currentAppId, {
-      method: 'PATCH',
-      headers: {'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'},
-      body: JSON.stringify({filing_status: val})
-    });
-    const idx=allApps.findIndex(a=>a.id===currentAppId);
-    if(idx!==-1){allApps[idx].filing_status=val;}
-    renderTable(allApps);updateStats(allApps);
-  } catch(e){ alert('Failed to update status: '+e.message); }
-}
-
-async function saveNotes(){
-  if(!currentAppId)return;
-  const notes=document.getElementById('admin-notes')?.value||'';
-  try {
-    await fetch('/api/applications?id='+currentAppId, {
-      method: 'PATCH',
-      headers: {'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'},
-      body: JSON.stringify({admin_notes: notes})
-    });
-    const idx=allApps.findIndex(a=>a.id===currentAppId);
-    if(idx!==-1) allApps[idx].admin_notes=notes;
-    alert('Notes saved ✅');
-  } catch(e){ alert('Failed to save notes: '+e.message); }
-}
-
-async function deleteApplication(){
-  if(!currentAppId)return;
-  if(!confirm('Delete this application permanently? This cannot be undone.'))return;
-  try {
-    await fetch('/api/applications?id='+currentAppId, {
-      method: 'DELETE',
-      headers: {'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}
-    });
-    allApps=allApps.filter(a=>a.id!==currentAppId);
-    closeModal();renderTable(allApps);updateStats(allApps);
-  } catch(e){ alert('Failed to delete: '+e.message); }
-}
-
-function saveApps(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(allApps)); } // kept as fallback
-
-// ── EXPORT CSV ──
-function exportCSV(){
-  if(!allApps.length){alert('No applications to export.');return;}
-  const headers=['ID','Date','Applicant','Email','Mobile','Entity','Name Option 1','Name Option 2','NIC Code','Main Object','Payment','Razorpay ID','Filing Status','Office Address','State','Auth Capital','Paidup Capital','Notes'];
-  const rows=allApps.map(a=>[
-    a.id,formatDate(a.created_at),a.applicant_name,a.applicant_email,a.applicant_mobile,
-    entityLabel(a.entity_type),a.name_option1,a.name_option2,a.nic_code,a.main_object_1,
-    a.payment_status==='paid'?'Paid':'Unpaid',a.razorpay_id||'',
-    statusLabel(a.filing_status),a.office_address,a.office_state,
-    a.auth_capital,a.paidup_capital,a.admin_notes||''
-  ].map(v=>'"'+(v||'').toString().replace(/"/g,'""')+'"'));
-  const csv=[headers.join(','),...rows.map(r=>r.join(','))].join('\n');
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download='sthapnacorp_applications_'+new Date().toISOString().slice(0,10)+'.csv';
-  a.click();
-}
-
-// ── SYSTEM STATUS ──
-function showHealth(h){
-  const box=document.getElementById('health-box');
-  if(!h){box.hidden=true;return;}
-  const rows=[];
-  const db=h.database||{}, em=h.email||{};
-  if(!db.ok) rows.push('<strong>Database not working.</strong> Enquiries are being emailed to you instead of saved here. '+esc(db.hint||'')+'<br><span class="mono" style="font-size:12px">'+esc(db.error||'')+'</span>');
-  if(!em.ok) rows.push('<strong>Email not working.</strong> You will not get alerts for new enquiries. '+esc(em.hint||'')+'<br><span class="mono" style="font-size:12px">'+esc(em.error||'')+'</span>');
-  if(!rows.length){ box.className='health ok'; box.innerHTML='✓ Database and email are working. New enquiries are saved here and emailed to you.'; }
-  else { box.className='health bad'; box.innerHTML=rows.join('<hr style="border:0;border-top:1px solid rgba(155,28,28,.2);margin:10px 0">'); }
-  box.hidden=false;
-}
-
-// ── TODAY: everything waiting on the owner, from enquiries, orders and Sthapna Setu ──
-function ago(t){ const m=Math.max(0,Math.round((Date.now()-new Date(t).getTime())/60000)); if(m<60) return m+' min'; const h=Math.round(m/60); if(h<48) return h+' hour'+(h===1?'':'s'); const d=Math.round(h/24); return d+' day'+(d===1?'':'s'); }
-async function loadToday(){
-  const box=document.getElementById('today-body');
-  const [leads, orders, setu] = await Promise.all([
-    fetch('/api/leads',{headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}}).then(r=>r.ok?r.json():[]).catch(()=>[]),
-    adminApi('/api/orders').catch(()=>[]),
-    adminApi('/api/services?setu=1&action=admin').catch(()=>null),
-  ]);
-  const groups=[];
-  const item=(text, when, acts, late)=>`<div class="today-item"><div>${text}${when?`<div class="when${late?' late':''}">${when}</div>`:''}</div><div class="today-acts">${acts||''}</div></div>`;
-  const go=(tab,label)=>`<button class="btn btn-ghost btn-sm" onclick="showTab('${tab}')">${label}</button>`;
-  const contact=m=>`<a class="btn btn-ghost btn-sm" href="tel:${esc(m)}">Call</a><a class="btn btn-ghost btn-sm" href="${esc(waLink(m))}" target="_blank" rel="noopener">WhatsApp</a>`;
-  const oldest=(a,k)=>a.slice().sort((x,y)=>new Date(x[k||'created_at'])-new Date(y[k||'created_at']));
-
-  const newLeads=oldest((leads||[]).filter(l=>l.status==='new'));
-  if(newLeads.length) groups.push(['Clients to call back', newLeads.map(l=>item(`<strong>${esc(l.name)}</strong>${l.company?' · '+esc(l.company):''} — ${esc(l.service||'General enquiry')}${l.message?`<div style="font-size:13px;color:var(--ink2)">${esc(String(l.message).slice(0,160))}</div>`:''}`, 'waiting '+ago(l.created_at), contact(l.mobile)+go('leads','Mark contacted'), true))]);
-
-  const os=orders||[];
-  const start=oldest(os.filter(o=>['new','unassigned'].includes(o.status)));
-  if(start.length) groups.push(['Orders to start', start.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${esc(o.service)} for ${esc(o.name)}`, 'received '+ago(o.created_at)+' ago · choose an expert or handle it in-house', go('orders','Open order'), true))]);
-  const collect=oldest(os.filter(o=>o.status==='approved'));
-  if(collect.length) groups.push(['Payments to collect', collect.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${esc(o.name)} accepted ${inr(o.money.total)} for ${esc(o.service)}`, 'send a payment link, then press Mark paid', contact(o.mobile)+go('orders','Open order'), true))]);
-  const mine=oldest(os.filter(o=>o.in_house && !['completed','cancelled'].includes(o.status)));
-  if(mine.length) groups.push(['Your in-house work', mine.map(o=>{
-    const w=o.work||{}, cl=w.checklist||{missing:0};
-    const what = o.status==='accepted'?'send the quote':o.status==='quoted'?'waiting for the client to pay':(o.status==='paid'||o.status==='in_progress')?(cl.missing?cl.missing+' document'+(cl.missing>1?'s':'')+' still to come from the client':'post the next step'):'';
-    return item(`<strong>${esc(o.ref)}</strong> · ${esc(o.service)} for ${esc(o.name)}`, what+(o.eta?' · expected '+dmy(o.eta):''), `<button class="btn btn-navy btn-sm" onclick="openWork(${Number(o.id)})">Work on it</button>`, o.status==='accepted');
-  })]);
-  const payouts=os.filter(o=>o.status==='completed'&&o.payment_status==='paid'&&!o.in_house&&o.payout_status!=='paid');
-  if(payouts.length) groups.push(['Experts to pay', payouts.map(o=>item(`<strong>${esc(o.ref)}</strong> · ${inr(o.money.expert_earning)} to ${esc(o.provider_name||'expert')}`, 'completed '+ago(o.completed_at||o.created_at)+' ago', go('orders','Open order')))]);
-
-  if(setu && !setu.demo){
-    const day=86400000, rows=[];
-    setu.providers.filter(p=>p.status==='pending').forEach(p=>rows.push(item(`Application: <strong>${esc(p.business_name)}</strong> · ${esc(p.city)}, ${esc(p.state)}`, 'applied '+ago(p.created_at)+' ago · run the checks', go('setu','Open'))));
-    setu.requests.filter(r=>r.status==='new' && Date.now()-new Date(r.created_at).getTime()>day).forEach(r=>rows.push(item(`No quote yet: <strong>${esc(r.ref)}</strong> · ${esc(setuSvcName(setu,r.service))} · ${esc(r.business_name)}`, 'waiting '+ago(r.created_at)+' · nudge the provider', go('setu','Open'), true)));
-    setu.complaints.filter(c=>c.status==='open').forEach(c=>{ const t0=new Date(c.created_at).getTime(); const due=c.ack_at?t0+30*day:t0+2*day;
-      rows.push(item(`Complaint <strong>${esc(c.ticket)}</strong> from ${esc(c.name)}`, (c.ack_at?'resolve by ':'acknowledge by ')+new Date(due).toLocaleString('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}), go('setu','Open'), !c.ack_at||Date.now()>due)); });
-    if(rows.length) groups.push(['Sthapna Setu', rows]);
-  }
-  const n=groups.reduce((a,g)=>a+g[1].length,0);
-  document.getElementById('today-count').textContent = n?'('+n+')':'';
-  box.innerHTML = n ? groups.map(g=>`<div class="today-group"><h3>${g[0]} (${g[1].length})</h3>${g[1].join('')}</div>`).join('') : '<div class="today-empty">✓ Nothing is waiting on you right now.</div>';
-}
-function setuSvcName(setu,k){ const s=(setu.services||[]).find(x=>x[0]===k); return s?s[1]:k; }
-
-// ── IN-HOUSE WORK: SthapnaCorp handles an order itself, with no expert ──
-async function takeInHouse(id){
-  if(!confirm('Handle this order yourself as the SthapnaCorp team? The client sees "SthapnaCorp team", with no name or qualification.')) return;
-  try { await adminApi('/api/orders','POST',{action:'take', order_id:id}); await loadOrders(); loadToday().catch(()=>{}); openWork(id); } catch(e){ alert(e.message); loadOrders(); }
-}
-async function openWork(id){
-  if(!allOrders.find(x=>x.id===id)) await loadOrders();
-  const o = allOrders.find(x=>x.id===id); if(!o) return;
-  const w = o.work||{steps:[],checklist:{items:[]}};
-  const unpaid = o.payment_status!=='paid';
-  const today = new Date(Date.now()+5.5*3600000).toISOString().slice(0,10);
-  const quote = unpaid && ['accepted','quoted','approved'].includes(o.status) ? `<div class="work-box"><h4>${o.quote_amount!=null?'Change the quote':'Send the quote'}</h4>
-    <div class="row"><label>Total fee (₹)<input class="status-select" id="w-amt" type="number" min="1" value="${o.quote_amount!=null?Number(o.quote_amount):''}" style="width:140px"></label>
-    ${w.tracking?`<label>Expected completion<input class="status-select" id="w-qeta" type="date" min="${today}" value="${o.eta||''}"></label>`:''}</div>
-    <label>Note for the client (scope, government fees at actuals)<textarea class="notes-area" id="w-note" style="min-height:60px">${esc(o.quote_note||'')}</textarea></label>
-    <button class="btn btn-navy btn-sm" style="margin-top:8px" onclick="workQuote(${Number(id)})">Send quote to client</button>
-    <p style="font-size:12px;color:var(--ink3);margin-top:6px">The client sees one SthapnaCorp fee, with no separate platform fee.</p></div>` : '';
-  const pay = unpaid && o.quote_amount!=null && !['cancelled'].includes(o.status) ? `<div class="work-box"><h4>Payment</h4><p style="font-size:14px">${inr(o.money.total)} · ${o.status==='approved'?'client accepted, collect payment':'waiting for the client'}</p><button class="btn btn-ghost btn-sm" onclick="markPaid(${Number(id)}).then(()=>openWork(${Number(id)}))">Mark paid</button></div>` : '';
-  const steps = (w.steps||[]).map(x=>`<option value="${esc(x.k)}" ${x.k===w.milestone?'selected':''}>${esc(x.label)}</option>`).join('');
-  const update = !['cancelled','completed'].includes(o.status) ? `<div class="work-box"><h4>Post an update</h4>
-    ${unpaid?'<p style="font-size:13px;color:var(--ink3);margin-bottom:8px">You can start or complete the work once the payment is marked received. Messages and dates can go any time.</p>':''}
-    <div class="row">
-      <label>Status<select class="status-select" id="w-status"><option value="">No change</option>${o.status!=='in_progress'?'<option value="in_progress">Work in progress</option>':''}<option value="completed">Completed</option></select></label>
-      ${w.tracking&&steps?`<label>Step done<select class="status-select" id="w-step"><option value="">No change</option>${steps}</select></label>`:''}
-      ${w.tracking?`<label>Expected completion<input class="status-select" id="w-eta" type="date" min="${today}" value="${o.eta||''}"></label>`:''}
-    </div>
-    <label>Message to the client (optional)<textarea class="notes-area" id="w-msg" style="min-height:60px"></textarea></label>
-    <button class="btn btn-navy btn-sm" style="margin-top:8px" onclick="workUpdate(${Number(id)})">Post update</button>
-    <p style="font-size:12px;color:var(--ink3);margin-top:6px">Upload final documents (certificates, filed forms) from 💬 Chat &amp; files, ticking "Final document for the customer".</p></div>` : '';
-  const docs = w.tracking && (w.checklist.items||[]).length ? `<div class="work-box"><h4>Documents from the client (${w.checklist.done}/${w.checklist.total})</h4>${w.checklist.items.map(d=>`<div class="row" style="justify-content:space-between"><span style="font-size:14px">${esc(d.label)}${d.files?` <span style="font-size:12px;color:var(--green)">· ${d.files} uploaded</span>`:''}</span>
-    <select class="status-select" onchange="workDoc(${Number(id)},'${esc(d.k)}',this.value)"><option value="missing" ${d.state==='missing'||d.state==='uploaded'?'selected':''}>${d.state==='uploaded'?'Uploaded, to check':'Still needed'}</option><option value="received" ${d.state==='received'?'selected':''}>Received and checked</option><option value="na" ${d.state==='na'?'selected':''}>Not needed</option></select></div>`).join('')}</div>` : '';
-  document.getElementById('modal-company-name').textContent = (o.ref||'')+' · '+o.service;
-  document.getElementById('modal-app-date').textContent = o.name+' · '+(ORDER_STATUS[o.status]||o.status)+' · handled in-house';
-  document.getElementById('modal-body').innerHTML = quote + pay + update + docs +
-    `<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost btn-sm" onclick="openChat(${Number(id)})">💬 Chat &amp; files</button><a class="btn btn-ghost btn-sm" href="/my?t=${esc(o.token)}" target="_blank" rel="noopener">See the client's page</a></div>`;
-  document.getElementById('modal-overlay').classList.add('open');
-  document.querySelector('.modal-footer').style.display='none';
-}
-async function workQuote(id){
-  const eta=document.getElementById('w-qeta');
-  try { await adminApi('/api/orders','POST',{action:'ih_quote', order_id:id, amount:document.getElementById('w-amt').value, note:document.getElementById('w-note').value, eta:eta?eta.value:''}); await loadOrders(); openWork(id); loadToday().catch(()=>{}); } catch(e){ alert(e.message); }
-}
-async function workUpdate(id){
-  const g=k=>{ const el=document.getElementById(k); return el?el.value:''; };
-  try { await adminApi('/api/orders','POST',{action:'ih_update', order_id:id, status:g('w-status'), milestone:g('w-step'), eta:g('w-eta'), message:g('w-msg')}); await loadOrders(); openWork(id); loadToday().catch(()=>{}); } catch(e){ alert(e.message); }
-}
-async function workDoc(id,key,state){
-  try { await adminApi('/api/orders','POST',{action:'ih_doc', order_id:id, key, state}); await loadOrders(); openWork(id); } catch(e){ alert(e.message); }
-}
-
-// ── TABS ──
-function showTab(t){
-  ['today','orders','pros','menu','apps','leads','subs','dues','setu'].forEach(k=>{ document.getElementById('tab-'+k).hidden = k!==t; });
-  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
-  if(t==='today') loadToday().catch(e=>alert('Could not load Today: '+e.message));
-  if(t==='leads') loadLeads().catch(e=>alert('Could not load enquiries: '+e.message));
-  if(t==='subs') { loadSubs().catch(e=>alert('Could not load subscribers: '+e.message)); loadLicenceReminders().catch(e=>console.error('licence reminders:', e.message)); }
-  if(t==='orders') loadOrders().catch(e=>alert('Could not load orders: '+e.message));
-  if(t==='menu') loadMenu().catch(e=>alert('Could not load services: '+e.message));
-  if(t==='pros') loadPros().catch(e=>alert('Could not load professionals: '+e.message));
-  if(t==='dues') loadDues().catch(e=>alert('Could not load due dates: '+e.message));
-  if(t==='setu') loadSetu().catch(e=>alert('Could not load Sthapna Setu: '+e.message));
-}
-
-// ── LEADS ──
-let allLeads = [];
-const LEAD_STATUSES = {new:'New',contacted:'Contacted',quoted:'Quoted',won:'Won',lost:'Lost'};
-let SVC_OPTIONS = '';
-async function loadServiceOptions(){
-  if(SVC_OPTIONS) return;
-  const txt = await fetch('/assets/catalogue.js').then(r=>r.text());
-  const CATS = JSON.parse(txt.match(/var CATS = (\[.*?\]);\n/s)[1]);
-  SVC_OPTIONS = CATS.map(c=>`<optgroup label="${esc(c.name)}">`+c.services.map(s=>`<option value="${esc(s.slug)}">${esc(s.name)}</option>`).join('')+'</optgroup>').join('');
-}
-async function leadToOrder(id){
-  const svc = document.getElementById('lo-svc-'+id).value;
-  if(!svc){ alert('Choose the service the customer wants.'); return; }
-  const city = document.getElementById('lo-city-'+id).value;
-  try {
-    const j = await adminApi('/api/orders','POST',{action:'from_lead', lead_id:id, service_slug:svc, city});
-    alert(`Order ${j.ref} created`+(j.assigned_to?` and offered to ${j.assigned_to}.`:'. Choose an expert for it in the Orders tab.'));
-    await loadLeads(); loadOrders().catch(()=>{});
-  } catch(e){ alert('Could not create the order: '+e.message); }
-}
-async function loadLeads(){
-  await loadServiceOptions().catch(()=>{});
-  const r = await fetch('/api/leads', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  allLeads = await r.json();
-  renderLeads();
-}
-function waLink(m){ const d=String(m||'').replace(/\D/g,''); return 'https://wa.me/'+(d.length===10?'91'+d:d); }
-function renderLeads(){
-  const tb=document.getElementById('leads-tbody');
-  document.getElementById('leads-empty').hidden = allLeads.length>0;
-  const monthAgo = Date.now()-30*86400000;
-  document.getElementById('lead-total').textContent = allLeads.length;
-  const nNew = allLeads.filter(l=>l.status==='new').length;
-  document.getElementById('lead-new').textContent = nNew;
-  document.getElementById('lead-new-count').textContent = nNew ? '('+nNew+')' : '';
-  document.getElementById('lead-month').textContent = allLeads.filter(l=>new Date(l.created_at).getTime()>monthAgo).length;
-  document.getElementById('lead-won').textContent = allLeads.filter(l=>l.status==='won').length;
-  tb.innerHTML = allLeads.map(l=>{
-    const utm = l.utm && Object.keys(l.utm).length ? Object.entries(l.utm).map(([k,v])=>esc(k.replace('utm_',''))+': '+esc(v)).join('<br>') : '';
-    return `<tr style="cursor:default">
-      <td class="mono" style="font-size:12px">${formatDate(l.created_at)}</td>
-      <td><div style="font-weight:600">${esc(l.name)}</div><div style="font-size:12px;color:var(--ink3)">${esc(l.company||'')}</div></td>
-      <td><a href="${esc(waLink(l.mobile))}" target="_blank" rel="noopener">${esc(l.mobile)}</a><div style="font-size:12px">${l.email?`<a href="mailto:${esc(l.email)}">${esc(l.email)}</a>`:''}</div></td>
-      <td style="font-size:13px">${esc(l.service||'—')}</td>
-      <td><div class="lead-msg">${esc(l.message||'')}</div></td>
-      <td style="font-size:12px;color:var(--ink3)">${esc(l.page||'')}${utm?'<br>'+utm:''}</td>
-      <td><select class="status-select" onchange="setLeadStatus(${Number(l.id)}, this.value)">${Object.entries(LEAD_STATUSES).map(([k,v])=>`<option value="${k}" ${l.status===k?'selected':''}>${v}</option>`).join('')}</select></td>
-      <td><textarea class="notes-area" style="min-height:44px;min-width:180px;font-size:13px" onchange="setLeadNotes(${Number(l.id)}, this.value)">${esc(l.notes||'')}</textarea></td>
-      <td style="min-width:210px">${/Converted to order/.test(l.notes||'') ? '<span class="badge badge-paid">Order created</span>' : `<select class="status-select" id="lo-svc-${Number(l.id)}" style="max-width:200px"><option value="">Service…</option>${SVC_OPTIONS}</select>
-        <input class="status-select" id="lo-city-${Number(l.id)}" placeholder="City" style="max-width:110px;margin-top:4px">
-        <button class="btn btn-navy btn-sm" style="margin-top:4px" onclick="leadToOrder(${Number(l.id)})">Create order</button>`}</td>
-    </tr>`;
-  }).join('');
-}
-async function patchLead(id, body){
-  const r = await fetch('/api/leads?id='+id, {method:'PATCH', headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'}, body: JSON.stringify(body)});
-  if(!r.ok){ alert('Could not save: HTTP '+r.status); return; }
-  const l = allLeads.find(x=>x.id===id); if(l) Object.assign(l, body);
-  renderLeads();
-}
-function setLeadStatus(id, status){ patchLead(id, {status}); }
-function setLeadNotes(id, notes){ patchLead(id, {notes}); }
-function exportLeadsCSV(){
-  if(!allLeads.length){alert('No enquiries to export.');return;}
-  const headers=['ID','Received','Name','Mobile','Email','Company','Service','Message','Page','Source','Status','Notes'];
-  const rows=allLeads.map(l=>[l.id,formatDate(l.created_at),l.name,l.mobile,l.email,l.company,l.service,l.message,l.page,JSON.stringify(l.utm||{}),l.status,l.notes].map(v=>'"'+(v==null?'':String(v)).replace(/"/g,'""')+'"'));
-  const csv=[headers.join(','),...rows.map(r=>r.join(','))].join('\n');
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
-  a.download='sthapnacorp_enquiries_'+new Date().toISOString().slice(0,10)+'.csv';
-  a.click();
-}
-
-// ── SUBSCRIBERS ──
-async function loadSubs(){
-  const r = await fetch('/api/subscribe', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const subs = await r.json();
-  document.getElementById('subs-empty').hidden = subs.length>0;
-  document.getElementById('subs-tbody').innerHTML = subs.map(s=>{
-    const p=s.profile||{};
-    const also=['gst','tds','msme','taxAudit'].filter(k=>p[k]).map(k=>({gst:'GST',tds:'TDS',msme:'MSME-1',taxAudit:'Tax audit'})[k]).join(', ');
-    return `<tr style="cursor:default">
-      <td class="mono" style="font-size:12px">${formatDate(s.created_at)}</td>
-      <td style="font-weight:600">${esc(s.name)}</td>
-      <td><a href="mailto:${esc(s.email)}">${esc(s.email)}</a></td>
-      <td>${s.mobile?`<a href="${esc(waLink(s.mobile))}" target="_blank" rel="noopener">${esc(s.mobile)}</a>`:'—'}</td>
-      <td>${esc(s.company||'—')}</td>
-      <td>${entityLabel(p.entity)}</td>
-      <td style="font-size:13px">${esc(also||'—')}</td>
-      <td>${s.active?'<span class="badge badge-paid">Active</span>':'<span class="badge badge-unpaid">Unsubscribed</span>'}</td>
-    </tr>`;
-  }).join('');
-}
-async function loadLicenceReminders(){
-  const r = await fetch('/api/subscribe?kind=licence', {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
-  if(!r.ok) throw new Error('HTTP '+r.status);
-  const rows = await r.json();
-  document.getElementById('lrem-empty').hidden = rows.length>0;
-  document.getElementById('lrem-tbody').innerHTML = rows.map(x=>`<tr style="cursor:default">
-      <td class="mono" style="font-size:12px">${esc(new Date(x.expires_on+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}))}</td>
-      <td style="font-weight:600">${esc(x.label)}</td>
-      <td style="font-size:13px">${esc([x.city,x.state].filter(Boolean).join(', ')||'—')}</td>
-      <td>${esc(x.name)}</td>
-      <td><a href="mailto:${esc(x.email)}">${esc(x.email)}</a></td>
-      <td>${x.mobile?`<a href="${esc(waLink(x.mobile))}" target="_blank" rel="noopener">${esc(x.mobile)}</a>`:'—'}</td>
-      <td style="font-size:13px">${esc((x.sent_days||[]).map(d=>d+' days').join(', ')||'—')}</td>
-      <td>${x.active?'<span class="badge badge-paid">Active</span>':'<span class="badge badge-unpaid">Stopped</span>'}</td>
-    </tr>`).join('');
-}
-async function runReminders(){
-  if(!confirm('Send all reminders that are due today?')) return;
-  const r = await fetch('/api/cron-reminders', {method:'POST', headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
-  const j = await r.json().catch(()=>({}));
-  alert(r.ok ? `Done: ${j.emails} reminder email(s) sent to ${j.subscribers} active subscriber(s).` : 'Failed: '+(j.error||('HTTP '+r.status)));
-}
-
-// ── ORDERS ──
-let allOrders = [], allPros = [], proCats = [];
-const ORDER_STATUS = {new:'Received',unassigned:'Needs an expert',assigned:'Waiting for expert to accept',accepted:'Expert to send quote',quoted:'Quote sent · awaiting payment',approved:'Customer accepted · COLLECT PAYMENT',paid:'Paid · expert to start',in_progress:'In progress',completed:'Completed',cancelled:'Cancelled'};
-async function adminApi(url, method, body){
-  const r = await fetch(url, {method:method||'GET', headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'}, body: body?JSON.stringify(body):undefined});
-  const j = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
-  return j;
-}
-const inr = n => '₹'+Number(n||0).toLocaleString('en-IN');
-function srcLabel(utm, page){
-  utm = utm || {};
-  if(utm.ref) return 'partner '+utm.ref;
-  if(utm.gclid || utm.utm_medium==='ads' || utm.utm_medium==='cpc') return 'Google Ads';
-  if(utm.utm_source) return utm.utm_source+(utm.utm_medium?' / '+utm.utm_medium:'');
-  if(page && /^enquiry/.test(page)) return page;
-  return 'direct / search';
-}
-async function loadOrders(){
-  allOrders = await adminApi('/api/orders');
-  const tb=document.getElementById('orders-tbody');
-  document.getElementById('orders-empty').hidden = allOrders.length>0;
-  const c = s=>allOrders.filter(o=>s.includes(o.status)).length;
-  document.getElementById('o-total').textContent = allOrders.length;
-  document.getElementById('o-attn').textContent = c(['unassigned','new','approved']);
-  document.getElementById('o-wait').textContent = c(['assigned']);
-  document.getElementById('o-active').textContent = c(['accepted','quoted','paid','in_progress']);
-  document.getElementById('o-done').textContent = c(['completed']);
-  const done = allOrders.filter(o=>o.status==='completed' && o.payment_status==='paid');
-  document.getElementById('o-gmv').textContent = inr(done.reduce((a,o)=>a+o.money.total,0));
-  document.getElementById('o-fee').textContent = inr(done.reduce((a,o)=>a+o.money.platform_fee,0));
-  document.getElementById('o-due').textContent = inr(done.filter(o=>o.payout_status!=='paid').reduce((a,o)=>a+o.money.expert_earning,0));
-  const attn = c(['unassigned','new','approved']);
-  document.getElementById('order-attn-count').textContent = attn ? '('+attn+')' : '';
-  const approved = allPros.filter(p=>p.status==='approved');
-  tb.innerHTML = allOrders.map(o=>{
-    const pre = ['new','unassigned','assigned'].includes(o.status);
-    const proSel = pre ? `<select class="status-select" onchange="assignOrder(${Number(o.id)}, this.value)" style="max-width:190px">
-        <option value="">${o.provider_name?esc(o.provider_name):'— choose —'}</option>
-        <option value="auto">↻ Offer to best match</option>
-        <option value="self">🏠 Handle it myself (SthapnaCorp team)</option>
-        ${(o.suggested||[]).length?`<optgroup label="Suggested">${o.suggested.map(p=>`<option value="${Number(p.id)}">★ ${esc(p.name)} (${esc(p.city)}, ${Number(p.open_count)} open)</option>`).join('')}</optgroup><optgroup label="All approved">`:''}
-        ${approved.filter(p=>p.id!==o.provider_id).map(p=>`<option value="${Number(p.id)}">${esc(p.name)} (${esc(p.city)})${p.available?'':' · offline'}</option>`).join('')}${(o.suggested||[]).length?'</optgroup>':''}
-      </select>` : o.in_house ? `<div style="font-weight:600">SthapnaCorp team</div><div style="font-size:12px;color:var(--ink3)">in-house</div>${!['cancelled'].includes(o.status)?`<button class="btn btn-navy btn-sm" style="font-size:12px;margin-top:4px" onclick="openWork(${Number(o.id)})">Work on it</button>`:''}` : esc(o.provider_name||'—');
-    const bad = ['unassigned','new','approved'].includes(o.status);
-    const m = o.money;
-    let money = o.quote_amount!=null ? `<div class="mono">${inr(m.total)}</div><div style="font-size:11px;color:var(--ink3)">${o.in_house?'SthapnaCorp fee, in-house':`expert ${inr(m.price)} + platform ${inr(m.platform_fee)}`}</div>` : '<div style="font-size:12px;color:var(--ink3)">no price yet</div>';
-    money += `<div style="font-size:12px;margin-top:4px">${o.payment_status==='paid'?'<span class="badge badge-paid">Paid</span>':'<span class="badge badge-unpaid">Unpaid</span>'}${o.status==='completed'&&o.payment_status==='paid'&&!o.in_house?(o.payout_status==='paid'?' <span class="badge badge-paid">Paid out</span>':` <button class="btn btn-navy btn-sm" style="font-size:11px" onclick="payoutOrder(${Number(o.id)})">Paid out</button>`):''}</div>`;
-    if(o.payment_status!=='paid' && !['completed','cancelled'].includes(o.status)) money += `<div style="margin-top:4px"><button class="btn btn-ghost btn-sm" style="font-size:11px" onclick="setPrice(${Number(o.id)})">Set price</button> ${o.quote_amount!=null?`<button class="btn btn-navy btn-sm" style="font-size:11px" onclick="markPaid(${Number(o.id)})">Mark paid</button>`:''}</div>`;
-    return `<tr style="cursor:default${bad?';background:#FDF3F3':''}">
-      <td><div class="mono" style="font-weight:600">${esc(o.ref||'')}</div><div class="mono" style="font-size:11px;color:var(--ink3)">${formatDate(o.created_at)}</div><a href="/my?t=${esc(o.token)}" target="_blank" rel="noopener" style="font-size:12px">customer view</a><div style="font-size:11px;color:var(--ink3)">from: ${esc(srcLabel(o.utm, o.page))}</div></td>
-      <td><div style="font-weight:600">${esc(o.service)}</div><div style="font-size:12px;color:var(--ink3)">${esc(o.city||'')}</div><div class="lead-msg" style="font-size:12px">${esc(o.details||'')}</div>${o.rating?`<div style="font-size:12px;color:#b8860b">${'★'.repeat(o.rating)} ${esc(o.review||'')}</div>`:''}</td>
-      <td><div>${esc(o.name)}</div><div style="font-size:12px"><a href="${esc(waLink(o.mobile))}" target="_blank" rel="noopener">${esc(o.mobile)}</a></div><div style="font-size:12px">${o.email?`<a href="mailto:${esc(o.email)}">${esc(o.email)}</a>`:''}</div><div style="font-size:12px;color:var(--ink3)">${esc(o.company||'')}</div></td>
-      <td><span class="badge ${bad?'badge-unpaid':o.status==='completed'?'badge-paid':o.status==='assigned'?'badge-pending':'badge-filed'}">${ORDER_STATUS[o.status]||esc(o.status)}</span>
-        ${!['completed','cancelled'].includes(o.status)?`<div><button class="btn btn-ghost btn-sm" style="margin-top:6px;font-size:12px" onclick="cancelOrder(${Number(o.id)})">Cancel</button></div>`:''}</td>
-      <td>${proSel}</td>
-      <td>${money}</td>
-      <td><textarea class="notes-area" style="min-height:40px;min-width:160px;font-size:13px" placeholder="Private notes" onchange="orderNotes(${Number(o.id)}, this.value)">${esc(o.admin_notes||'')}</textarea>
-        <button class="btn btn-ghost btn-sm" style="font-size:12px;margin-top:4px" onclick="openChat(${Number(o.id)})">💬 Chat & files${o.message_count?' ('+o.message_count+')':''}</button></td>
-    </tr>`;
-  }).join('');
-}
-async function setPrice(id){
-  const v = prompt("Expert's professional fee in ₹ (SthapnaCorp's platform fee is added on top for the customer):");
-  if(!v) return;
-  try { await adminApi('/api/orders','POST',{action:'price', order_id:id, amount:v}); await loadOrders(); } catch(e){ alert(e.message); }
-}
-async function markPaid(id){
-  const ref = prompt('Payment received? Enter the UPI / bank reference (or leave blank):');
-  if(ref===null) return;
-  try { await adminApi('/api/orders','POST',{action:'mark_paid', order_id:id, ref}); await loadOrders(); } catch(e){ alert(e.message); }
-}
-async function payoutOrder(id){
-  const o = allOrders.find(x=>x.id===id);
-  if(!confirm(`Mark ${inr(o.money.expert_earning)} as paid to ${o.provider_name}?`)) return;
-  try { await adminApi('/api/orders','POST',{action:'payout', order_id:id}); await loadOrders(); } catch(e){ alert(e.message); }
-}
-async function openChat(id){
-  const o = allOrders.find(x=>x.id===id);
-  const j = await adminApi('/api/orders?id='+id);
-  const who = {client:'Customer',expert:'Expert',admin:'SthapnaCorp'};
-  document.getElementById('modal-company-name').textContent = (o.ref||'')+' · '+o.service;
-  document.getElementById('modal-app-date').textContent = o.name+' · '+(o.provider_name||'no expert yet');
-  document.getElementById('modal-body').innerHTML =
-    '<h4 style="margin-bottom:8px">Chat</h4>' + (j.messages.length ? j.messages.map(m=>`<div style="margin-bottom:8px;padding:8px 10px;border-radius:8px;background:${m.sender==='admin'?'#FFF7E6':m.sender==='client'?'#E8EDF5':'#F2EEE6'}"><div style="font-size:11px;color:var(--ink3)">${who[m.sender]} · ${formatDate(m.at)}</div><div style="white-space:pre-wrap">${esc(m.body)}</div></div>`).join('') : '<p style="color:var(--ink3)">No messages.</p>') +
-    `<textarea id="admin-msg" class="notes-area" placeholder="Message customer and expert as SthapnaCorp" style="width:100%;min-height:60px"></textarea><button class="btn btn-navy btn-sm" style="margin-top:6px" onclick="adminMsg(${Number(id)})">Send as SthapnaCorp</button>` +
-    '<h4 style="margin:16px 0 8px">Documents</h4>' + (j.files.length ? j.files.map(f=>`<div><a href="#" onclick="adminFile(${Number(f.id)}, '${esc(f.name).replace(/'/g,'')}');return false">${esc(f.name)}</a> <span style="font-size:12px;color:var(--ink3)">${Math.round(f.size/1024)} KB · ${esc(f.uploaded_by)} · ${formatDate(f.at)}</span></div>`).join('') : '<p style="color:var(--ink3)">No documents.</p>') +
-    `<div style="margin-top:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><input type="file" id="admin-file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx" style="font-size:13px"><label style="font-size:13px"><input type="checkbox" id="admin-final"> Final document for the customer</label><button class="btn btn-ghost btn-sm" onclick="adminUpload(${Number(id)})">Upload as SthapnaCorp</button></div>` +
-    '<h4 style="margin:16px 0 8px">History</h4>' + j.events.map(e=>`<div style="font-size:13px"><span class="mono" style="font-size:11px;color:var(--ink3)">${formatDate(e.at)}</span> ${e.public?'':'🔒 '}${esc(e.message||e.kind)}</div>`).join('');
-  document.getElementById('modal-overlay').classList.add('open');
-  document.querySelector('.modal-footer').style.display='none';
-}
-async function adminMsg(id){
-  const body = document.getElementById('admin-msg').value.trim();
-  if(!body) return;
-  try { await adminApi('/api/orders','POST',{action:'message', order_id:id, body}); await openChat(id); loadOrders(); } catch(e){ alert(e.message); }
-}
-async function adminUpload(id){
-  const f = document.getElementById('admin-file').files[0];
-  if(!f) return;
-  if(f.size > 3*1024*1024){ alert('Files must be under 3 MB.'); return; }
-  const data = await new Promise((ok,bad)=>{ const fr=new FileReader(); fr.onload=()=>ok(String(fr.result).split(',')[1]); fr.onerror=bad; fr.readAsDataURL(f); });
-  try { await adminApi('/api/files','POST',{order_id:id, name:f.name, mime:f.type||'application/octet-stream', data, is_final: document.getElementById('admin-final').checked}); await openChat(id); } catch(e){ alert(e.message); }
-}
-async function adminFile(id, name){
-  const r = await fetch('/api/files?id='+id, {headers:{'x-admin-password':ADMIN_PASS,'x-admin-session':'1'}});
-  if(!r.ok){ alert('Could not download'); return; }
-  const a=document.createElement('a'); a.href=URL.createObjectURL(await r.blob()); a.download=name; a.click();
-}
-
-// ── SERVICES & PRICES ──
-async function loadMenu(){
-  const [cat, j] = await Promise.all([fetch('/assets/catalogue.js').then(r=>r.text()), adminApi('/api/services')]);
-  const CATS = JSON.parse(cat.match(/var CATS = (\[.*?\]);\n/s)[1]);
-  const st = j.settings||{};
-  document.getElementById('menu-body').innerHTML = CATS.map(c=>`<tr><td colspan="5" style="background:var(--cream2);font-weight:600">${esc(c.name)}</td></tr>`+c.services.map(s=>{
-    const v = st[s.slug]||{};
-    return `<tr style="cursor:default" data-slug="${esc(s.slug)}">
-      <td style="font-size:14px">${esc(s.name)}</td>
-      <td><input type="number" min="1" step="1" placeholder="Quote" value="${v.price!=null?v.price:''}" style="width:100px" data-f="price"></td>
-      <td><input placeholder="e.g. 7–10 days" value="${esc(v.turnaround||'')}" style="width:130px" data-f="turnaround"></td>
-      <td><input placeholder="e.g. + govt fee at actuals" value="${esc(v.note||'')}" style="width:220px" data-f="note"></td>
-      <td><label style="font-size:13px"><input type="checkbox" data-f="active" ${v.active===false?'':'checked'}> shown</label></td>
-    </tr>`;}).join('')).join('');
-}
-document.addEventListener('change', async (ev)=>{
-  const tr = ev.target.closest && ev.target.closest('#menu-body tr[data-slug]');
-  if(!tr) return;
-  const g = f=>tr.querySelector('[data-f="'+f+'"]');
-  try {
-    await adminApi('/api/services','POST',{slug:tr.dataset.slug, price:g('price').value, turnaround:g('turnaround').value, note:g('note').value, active:g('active').checked});
-    tr.style.background='#E6F2EA'; setTimeout(()=>tr.style.background='',800);
-  } catch(e){ alert(e.message); }
-});
-async function assignOrder(id, v){
-  if(!v) return;
-  if(v==='self') return takeInHouse(id);
-  try { await adminApi('/api/orders','POST',{action:'assign', order_id:id, provider_id: v==='auto'?null:Number(v)}); await loadOrders(); }
-  catch(e){ alert('Could not assign: '+e.message); loadOrders(); }
-}
-async function cancelOrder(id){
-  const m = prompt('Cancel this order? Optional note for the client:');
-  if(m===null) return;
-  try { await adminApi('/api/orders','POST',{action:'cancel', order_id:id, message:m}); await loadOrders(); } catch(e){ alert(e.message); }
-}
-function orderNotes(id, notes){ adminApi('/api/orders','POST',{action:'notes', order_id:id, notes}).catch(e=>alert('Could not save: '+e.message)); }
-function exportOrdersCSV(){
-  if(!allOrders.length){alert('No orders to export.');return;}
-  const headers=['Ref','Placed','Service','City','Details','Name','Mobile','Email','Business','Status','Professional','Fee','Notes'];
-  const rows=allOrders.map(o=>[o.ref,formatDate(o.created_at),o.service,o.city,o.details,o.name,o.mobile,o.email,o.company,ORDER_STATUS[o.status]||o.status,o.provider_name,o.quote_amount,o.admin_notes].map(v=>'"'+(v==null?'':String(v)).replace(/"/g,'""')+'"'));
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([[headers.join(','),...rows.map(r=>r.join(','))].join('\n')],{type:'text/csv;charset=utf-8'}));
-  a.download='sthapnacorp_orders_'+new Date().toISOString().slice(0,10)+'.csv';
-  a.click();
-}
-
-// ── PROFESSIONALS ──
-async function loadPros(){
-  const j = await adminApi('/api/providers');
-  allPros = j.providers; proCats = j.categories;
-  const name = Object.fromEntries(proCats);
-  document.getElementById('pros-empty').hidden = allPros.length>0;
-  const pend = allPros.filter(p=>p.status==='pending').length;
-  document.getElementById('pro-pending-count').textContent = pend ? '('+pend+' to verify)' : '';
-  document.getElementById('pros-tbody').innerHTML = allPros.map(p=>`<tr style="cursor:default">
-    <td class="mono" style="font-size:12px">${formatDate(p.created_at)}<div style="font-family:inherit;font-size:11px;color:var(--ink3)">from: ${esc(srcLabel(p.utm))}<br>${p.terms_accepted_at?'✓ terms accepted':'terms not yet accepted'}</div></td>
-    <td><div style="font-weight:600">${esc(p.name)}</div><div style="font-size:12px">${esc(p.qualification)}${p.membership_no?' · '+esc(p.membership_no):''}</div><div style="font-size:12px;color:var(--ink3)">${esc(p.firm||'')}</div>${p.about?`<div class="lead-msg" style="font-size:12px">${esc(p.about)}</div>`:''}</td>
-    <td style="font-size:13px"><a href="mailto:${esc(p.email)}">${esc(p.email)}</a><br><a href="${esc(waLink(p.mobile))}" target="_blank" rel="noopener">${esc(p.mobile)}</a></td>
-    <td style="font-size:13px">${esc(p.city)}${p.remote_ok?'<br><span style="color:var(--ink3)">+ online, all India</span>':''}</td>
-    <td style="font-size:12px;min-width:200px">${proCats.map(([id,n])=>`<label style="display:block"><input type="checkbox" ${p.categories.includes(id)?'checked':''} onchange="proCat(${Number(p.id)})" data-pro="${Number(p.id)}" value="${esc(id)}"> ${esc(n)}</label>`).join('')}</td>
-    <td style="font-size:13px">${Number(p.open_count)} open / max <input type="number" min="0" max="200" value="${Number(p.capacity)}" style="width:52px" onchange="proUpdate(${Number(p.id)},{capacity:this.value})"><br>${Number(p.done_count)} completed${p.rating?'<br>★ '+p.rating:''}<br>${p.available?'🟢 online':'⚪ offline'}</td>
-    <td>${p.status==='approved'?'<span class="badge badge-paid">Approved</span>':p.status==='pending'?'<span class="badge badge-pending">To verify</span>':'<span class="badge badge-unpaid">Suspended</span>'}
-      <div style="margin-top:6px">${p.status!=='approved'?`<button class="btn btn-navy btn-sm" onclick="proStatus(${Number(p.id)},'approve')">Approve</button>`:`<button class="btn btn-danger btn-sm" onclick="proStatus(${Number(p.id)},'suspend')">Suspend</button>`}</div></td>
-    <td><textarea class="notes-area" style="min-height:44px;min-width:150px;font-size:13px" onchange="proUpdate(${Number(p.id)},{admin_notes:this.value})">${esc(p.admin_notes||'')}</textarea></td>
-  </tr>`).join('');
-}
-async function proStatus(id, action){
-  if(action==='approve' && !confirm('Approve this professional? Confirm you have verified their membership. They will start receiving matching orders.')) return;
-  if(action==='suspend' && !confirm('Suspend? Orders waiting for their acceptance move to the next professional.')) return;
-  try { await adminApi('/api/providers','POST',{action, provider_id:id}); await loadPros(); await loadOrders(); } catch(e){ alert(e.message); }
-}
-async function proUpdate(id, fields){
-  try { await adminApi('/api/providers','POST',Object.assign({action:'update', provider_id:id}, fields)); await loadPros(); } catch(e){ alert('Could not save: '+e.message); }
-}
-function proCat(id){
-  const cats=[...document.querySelectorAll('input[data-pro="'+id+'"]:checked')].map(x=>x.value);
-  proUpdate(id,{categories:cats});
-}
-
-// ── DUE DATES & EXTENSIONS ──
-let dues = {forms:[], overrides:[], items:[], sources:[]};
-function fyLabel(y){ return y ? 'FY '+(y-1)+'-'+String(y).slice(2) : ''; }
-function dmy(iso){ if(!iso) return '—'; const [y,m,d]=String(iso).slice(0,10).split('-'); return new Date(Date.UTC(+y,+m-1,+d)).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}); }
-async function duesApi(method, body){
-  const r = await fetch('/api/updates', {method, headers:{'Content-Type':'application/json','x-admin-password':ADMIN_PASS,'x-admin-session':'1'}, body: body?JSON.stringify(body):undefined});
-  const j = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(j.error||('HTTP '+r.status));
-  return j;
-}
-async function loadDues(){
-  dues = await duesApi('GET');
-  const f = document.getElementById('ovr-form');
-  const fs = f.elements.form_key;
-  if(!fs.options.length) fs.innerHTML = '<option value="">Choose…</option>'+dues.forms.map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join('');
-  const fy = f.elements.fy_end;
-  if(!fy.options.length){
-    const now=new Date(), end=now.getFullYear()-(now.getMonth()<3?1:0);
-    let o='<option value="">— (use original due date)</option>';
-    for(let y=end+1;y>=end-3;y--) o+=`<option value="${y}" ${y===end?'selected':''}>${fyLabel(y)}</option>`;
-    fy.innerHTML=o;
-  }
-  const fresh = dues.items.filter(i=>i.status==='new');
-  document.getElementById('watch-new-count').textContent = fresh.length ? '('+fresh.length+')' : '';
-  document.getElementById('watch-empty').hidden = fresh.length>0;
-  document.getElementById('watch-tbody').innerHTML = fresh.map(i=>`<tr style="cursor:default">
-      <td class="mono" style="font-size:12px">${formatDate(i.published_at||i.found_at)}</td>
-      <td><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a></td>
-      <td style="font-size:13px">${esc(i.source_name)}</td>
-      <td style="white-space:nowrap"><button class="btn btn-navy btn-sm" onclick="useItem(${Number(i.id)})">Create extension</button> <button class="btn btn-ghost btn-sm" onclick="dismissItem(${Number(i.id)})">Not relevant</button></td>
-    </tr>`).join('');
-  const older = dues.items.filter(i=>i.status!=='new');
-  document.getElementById('watch-old-count').textContent = older.length;
-  document.getElementById('watch-old-tbody').innerHTML = older.map(i=>`<tr style="cursor:default">
-      <td class="mono" style="font-size:12px">${formatDate(i.published_at||i.found_at)}</td>
-      <td style="font-size:13px"><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a></td>
-      <td style="font-size:12px">${esc(i.source_name)}</td>
-      <td style="font-size:12px">${({applied:'Applied',dismissed:'Not relevant',archived:'Listed before checking started'})[i.status]||esc(i.status)}</td>
-      <td><button class="btn btn-ghost btn-sm" onclick="useItem(${Number(i.id)})">Create extension</button></td>
-    </tr>`).join('');
-  const label = Object.fromEntries(dues.forms);
-  const act = dues.overrides.filter(o=>o.active);
-  document.getElementById('ovr-empty').hidden = act.length>0;
-  document.getElementById('ovr-tbody').innerHTML = act.map(o=>`<tr style="cursor:default">
-      <td style="font-weight:600">${esc(label[o.form_key]||o.form_key)}</td>
-      <td>${o.fy_end?fyLabel(o.fy_end):'Due '+dmy(o.original_due)}</td>
-      <td>${dmy(o.new_due)}</td>
-      <td style="font-size:13px">${o.kind==='fee_waiver'?'Fee waived':'Extended'}${o.note?'<br><span style="color:var(--ink3)">'+esc(o.note)+'</span>':''}</td>
-      <td style="font-size:13px">${o.source_url?`<a href="${esc(o.source_url)}" target="_blank" rel="noopener">${esc(o.source_title||'link')}</a>`:'—'}</td>
-      <td style="font-size:12px">${o.notified_at?formatDate(o.notified_at):'—'}</td>
-      <td><button class="btn btn-danger btn-sm" onclick="removeOverride(${Number(o.id)})">Remove</button></td>
-    </tr>`).join('');
-  document.getElementById('src-tbody').innerHTML = dues.sources.map(s=>`<tr style="cursor:default">
-      <td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a></td>
-      <td class="mono" style="font-size:12px">${s.checked_at?formatDate(s.checked_at):'Not yet'}</td>
-      <td style="font-size:13px">${s.ok===null?'—':s.ok?`<span class="src-ok">✓ OK</span> · ${Number(s.scanned)} items read, ${Number(s.matched)} about due dates`:`<span class="src-bad">✗ Could not read</span> · ${esc(s.error||'')}`}</td>
-    </tr>`).join('');
-}
-async function checkSources(){
-  const b=document.getElementById('watch-btn'); b.disabled=true; const t=b.textContent; b.textContent='Checking… (up to a minute)';
-  try { const j=await duesApi('POST',{action:'check'}); await loadDues(); alert(j.found?`${j.found} new announcement(s) to review.`:'Checked. Nothing new since the last check.'); }
-  catch(e){ alert('Check failed: '+e.message); }
-  finally { b.disabled=false; b.textContent=t; }
-}
-function useItem(id){
-  const i=dues.items.find(x=>x.id===id); if(!i) return;
-  const s=i.suggestion||{}, f=document.getElementById('ovr-form').elements;
-  resetOverrideForm();
-  f.item_id.value=id;
-  if(s.form_key) f.form_key.value=s.form_key;
-  if(s.fy_end && [...f.fy_end.options].some(o=>o.value===String(s.fy_end))) f.fy_end.value=String(s.fy_end);
-  if(s.new_due) f.new_due.value=s.new_due;
-  if(s.kind) f.kind.value=s.kind;
-  f.source_url.value=i.url; f.source_title.value=i.title.slice(0,300);
-  document.getElementById('ovr-form-h').scrollIntoView({behavior:'smooth'});
-  alert('Form filled from the announcement as a starting point. Open the source, confirm the form, year and new date, then save.');
-}
-function resetOverrideForm(){ const f=document.getElementById('ovr-form'); const fy=f.elements.fy_end.value; f.reset(); f.elements.item_id.value=''; f.elements.fy_end.value=fy; }
-async function saveOverride(ev){
-  ev.preventDefault();
-  const f=ev.target.elements;
-  const body={action:'create', item_id:f.item_id.value||null, form_key:f.form_key.value, fy_end:f.fy_end.value||null, original_due:f.original_due.value||null,
-    new_due:f.new_due.value, kind:f.kind.value, note:f.note.value, source_url:f.source_url.value, source_title:f.source_title.value, notify:f.notify.checked};
-  // Annual filings match by year (plus the original date if given, e.g. ITR-5 audit cases only); monthly/quarterly ones by original date.
-  if(!['aoc4','mgt7','agm','dpt3','itr6','itr5','3cd','form11','form8','gstr9'].includes(body.form_key)) body.fy_end=null;
-  try { const j=await duesApi('POST',body); resetOverrideForm(); await loadDues(); alert('Saved. The website now shows the new date.'+(body.notify?` ${j.notified} subscriber(s) emailed.`:'')); }
-  catch(e){ alert('Could not save: '+e.message); }
-}
-async function dismissItem(id){ try{ await duesApi('POST',{action:'dismiss',item_id:id}); await loadDues(); }catch(e){ alert(e.message); } }
-async function removeOverride(id){
-  if(!confirm('Remove this extension? The website will go back to the regular due date.')) return;
-  try{ await duesApi('POST',{action:'deactivate',override_id:id}); await loadDues(); }catch(e){ alert(e.message); }
-}
-
-// ── HELPERS ──
-function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
-function formatDate(d){ if(!d)return '—'; return new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }
-function entityLabel(t){ return t==='pvt'?'Private Limited':t==='llp'?'LLP':t==='opc'?'OPC':'—'; }
-function statusLabel(s){
-  return {name_pending:'⏳ Name pending',name_approved:'✅ Name approved',details_received:'📋 Details received',spice_filed:'📤 SPICe+ filed',roc_review:'🔍 ROC review',coi_issued:'🎉 COI issued'}[s]||'⏳ Name pending';
-}
-function statusBadgeClass(s){
-  return {name_pending:'badge-pending',name_approved:'badge-approved',details_received:'badge-filed',spice_filed:'badge-filed',roc_review:'badge-filed',coi_issued:'badge-coi'}[s]||'badge-pending';
-}
-
-// Auto-login check
-document.addEventListener('DOMContentLoaded',()=>{
-  document.getElementById('admin-pass').focus();
-});
-
-// ── STHAPNA SETU ──
-let SETU = null;
-const setuSvc = k => ((SETU && SETU.services.find(s=>s[0]===k)) || [k,k])[1];
-const setuArea = (st,c) => st==='*' ? 'All India' : (c ? c+', ' : '')+st;
-const setuDate = d => d ? new Date(d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}) : '';
-async function loadSetu(){
-  SETU = await adminApi('/api/services?setu=1&action=admin');
-  document.getElementById('setu-admin-demo').hidden = !SETU.demo;
-  const pend = SETU.providers.filter(p=>p.status==='pending').length;
-  document.getElementById('setu-p-count').textContent = pend ? '('+pend+' to check)' : '';
-  const svcOpts = SETU.services.map(s=>`<option value="${s[0]}">${esc(s[1])}</option>`).join('');
-  const stOpts = '<option value="*">All India (online services)</option>'+SETU.states.map(s=>`<option>${esc(s)}</option>`).join('');
-  document.getElementById('setu-providers').innerHTML = SETU.providers.length ? SETU.providers.map(p=>{
-    const checks = SETU.checks.map(c=>`<label style="display:block;font-size:14px"><input type="checkbox" ${p.checks&&p.checks[c.key]?'checked':''} onchange="setuAct('check',{id:${p.id},key:'${c.key}',value:this.checked})"> ${esc(c.name)}</label>`).join('');
-    const cov = (p.coverage||[]).map(c=>`<li>${esc(setuSvc(c.service))}: ${esc(setuArea(c.state,c.city))} <button class="linkish" onclick="setuAct('cover_remove',{id:${p.id},service:'${c.service}',state:'${esc(c.state)}',city:'${esc(c.city||'')}'})">remove</button></li>`).join('') || '<li class="muted">None yet</li>';
-    const asked = (p.requested||[]).map(c=>`${esc(setuSvc(c.service))}: ${esc(setuArea(c.state,c.city))}`).join('; ');
-    return `<div class="setu-admin-p" style="border:1px solid var(--cream3);border-radius:10px;padding:14px;margin-bottom:12px;background:#fff">
-      <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><strong style="font-size:17px">${esc(p.business_name)}</strong> · ${esc(p.contact_name)} · ${esc(p.city)}, ${esc(p.state)}<br>
-      <span style="font-size:13px;color:var(--ink3)">${esc(p.email)} · ${esc(p.mobile)}${p.gstin?' · GSTIN '+esc(p.gstin):''} · applied ${setuDate(p.created_at)}${p.checked_on?' · last check '+setuDate(p.checked_on):''}${p.slug?' · <a href="/setu/provider?p='+encodeURIComponent(p.slug)+'" target="_blank">profile</a>':''}</span></div>
-      <span class="badge" style="font-weight:700">${esc(p.status)}</span></div>
-      ${asked?`<p style="font-size:14px;margin:8px 0">Asked for: ${asked}</p>`:''}${p.about?`<p style="font-size:14px;margin:4px 0;color:var(--ink2)">${esc(p.about)}</p>`:''}
-      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:10px">
-        <div><div style="font-weight:600;font-size:14px;margin-bottom:4px">Checks</div>${checks}</div>
-        <div><div style="font-weight:600;font-size:14px;margin-bottom:4px">Listed for</div><ul style="font-size:14px;padding-left:18px">${cov}</ul>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><select class="status-select" id="sc-s-${p.id}">${svcOpts}</select><select class="status-select" id="sc-st-${p.id}">${stOpts}</select><input class="status-select" id="sc-c-${p.id}" placeholder="City (trade licence)" style="width:150px">
-          <button class="btn btn-ghost btn-sm" onclick="setuAct('cover_add',{id:${p.id},service:document.getElementById('sc-s-${p.id}').value,state:document.getElementById('sc-st-${p.id}').value,city:document.getElementById('sc-c-${p.id}').value})">Add</button></div></div>
-        <div><div style="font-weight:600;font-size:14px;margin-bottom:4px">Shown on the profile, and our fee</div>
-          <input class="status-select" id="sp-care-${p.id}" placeholder="Customer care number" value="${esc(p.customer_care||'')}" style="width:100%;margin-bottom:6px">
-          <textarea class="status-select" id="sp-addr-${p.id}" placeholder="Business address" style="width:100%;margin-bottom:6px" rows="2">${esc(p.address||'')}</textarea>
-          <input class="status-select" id="sp-fee-${p.id}" type="number" min="0" placeholder="Fee per accepted quote (₹, standard 199)" value="${p.fee_per_job==null?'':esc(p.fee_per_job)}" style="width:100%;margin-bottom:6px">
-          <label style="display:block;font-size:13px;color:var(--ink2);margin-bottom:6px">No fee on accepted quotes until <input class="status-select" id="sp-free-${p.id}" type="date" value="${esc(p.free_until||'')}"><br><span style="font-size:12px;color:var(--ink3)">Set by itself to 3 months from listing for those who applied by 31 March 2027. Leave blank for no free period.</span></label>
-          <textarea class="status-select" id="sp-notes-${p.id}" placeholder="Private notes" style="width:100%;margin-bottom:6px" rows="2">${esc(p.admin_notes||'')}</textarea>
-          <button class="btn btn-ghost btn-sm" onclick="setuAct('update',{id:${p.id},customer_care:document.getElementById('sp-care-${p.id}').value,address:document.getElementById('sp-addr-${p.id}').value,fee_per_job:document.getElementById('sp-fee-${p.id}').value,free_until:document.getElementById('sp-free-${p.id}').value,admin_notes:document.getElementById('sp-notes-${p.id}').value})">Save</button>
-          ${p.fees_open&&Number(p.fees_open)?`<p style="font-size:13px;margin-top:6px">Fees not yet paid: ${inr(p.fees_open)}</p>`:''}</div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-        ${p.status!=='listed'?`<button class="btn btn-navy btn-sm" onclick="setuAct('list',{id:${p.id}},'list')">List</button>`:''}
-        ${p.status==='listed'?`<button class="btn btn-ghost btn-sm" onclick="setuAct('pause',{id:${p.id}})">Pause</button><button class="btn btn-ghost btn-sm" onclick="setuAct('checked_now',{id:${p.id}})">Rechecked today</button><button class="btn btn-ghost btn-sm" onclick="setuAct('newkey',{id:${p.id}},'key')">New requests link</button>`:''}
-        ${p.status!=='rejected'&&p.status!=='listed'?`<button class="btn btn-ghost btn-sm" onclick="if(confirm('Reject this application?'))setuAct('reject',{id:${p.id}})">Reject</button>`:''}
-      </div></div>`;
-  }).join('') : '<p style="color:var(--ink3)">No applications yet. Providers apply on the Sthapna Setu sign-up page.</p>';
-  document.getElementById('setu-req-tbody').innerHTML = SETU.requests.map(r=>`<tr><td>${esc(r.ref)}</td><td>${setuDate(r.created_at)}</td><td>${esc(setuSvc(r.service))}<br><span style="font-size:12px;color:var(--ink3)">${esc(setuArea(r.state,r.city))}</span></td><td>${esc(r.business_name)}</td><td>${esc(r.name)}</td><td>${esc(r.status)}</td>
-    <td>${r.quote?inr(r.quote.total):''}</td><td>${r.fee_due!=null?(Number(r.fee_due)?inr(r.fee_due)+(r.fee_paid_at?' · paid':` <button class="linkish" onclick="if(confirm('Mark this fee received? The provider is emailed an acknowledgement (not a tax invoice).'))setuAct('r_feepaid',{id:${r.id}})">mark paid</button>`):'none (free period)'):''}</td>
-    <td>${r.rating?r.rating+'★ '+(r.rating_status==='held'?`held <button class="linkish" onclick="setuAct('r_show',{id:${r.id}})">show</button>`:`<button class="linkish" onclick="setuAct('r_hold',{id:${r.id}})">hold</button>`)+(r.review?'<br><span style="font-size:12px">'+esc(r.review)+'</span>':''):''}</td></tr>`).join('') || '<tr><td colspan="9" style="color:var(--ink3)">No requests yet.</td></tr>';
-  const day = 86400000;
-  document.getElementById('setu-c-tbody').innerHTML = SETU.complaints.map(c=>{
-    const t0 = new Date(c.created_at).getTime(), late = (d)=> Date.now()>d ? ' style="color:#B42318;font-weight:700"' : '';
-    return `<tr><td>${esc(c.ticket)}</td><td>${setuDate(c.created_at)}</td><td>${esc(c.name)}<br><span style="font-size:12px;color:var(--ink3)">${esc(c.email||'')} ${esc(c.mobile||'')}${c.request_ref||c.ref?' · '+esc(c.request_ref||c.ref):''}</span></td><td style="max-width:320px">${esc(c.text)}${c.resolution?'<br><em style="font-size:12px">Resolved: '+esc(c.resolution)+'</em>':''}</td>
-      <td${c.ack_at?'':late(t0+2*day)}>${c.ack_at?'Done '+setuDate(c.ack_at):new Date(t0+2*day).toLocaleString('en-IN')+` <button class="linkish" onclick="setuAct('c_ack',{id:${c.id}})">acknowledged</button>`}</td>
-      <td${c.resolved_at?'':late(t0+30*day)}>${c.resolved_at?'Done '+setuDate(c.resolved_at):setuDate(t0+30*day)}</td>
-      <td>${esc(c.status)}${c.status==='open'?` <button class="linkish" onclick="const t=prompt('How was it resolved? This is kept on record.');if(t)setuAct('c_resolve',{id:${c.id},resolution:t})">resolve</button>`:''}</td></tr>`;
-  }).join('') || '<tr><td colspan="7" style="color:var(--ink3)">No complaints.</td></tr>';
-}
-async function setuAct(action, body, kind){
-  try{
-    const j = await adminApi('/api/services?setu=1&action='+action, 'POST', Object.assign({action}, body));
-    if(j.demo){ alert('Preview: this would be saved.'); return; }
-    if(kind==='list') alert('Listed. Their profile is live and they have been emailed their private requests link. Anyone who applied by 31 March 2027 gets 3 months with no fee from today.\n'+j.link);
-    if(kind==='key') alert('New private requests link (the old one stops working). Send it to the provider:\n'+j.link);
-    await loadSetu();
-  }catch(e){ alert(e.message); }
-}
-</script>
+<script src="/assets/admin.js"></script>
 </body>
 </html>

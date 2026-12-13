@@ -166,11 +166,21 @@ module.exports = async function (req, res) {
         await M.addEvent(row.id, 'admin', 'created', 'Request placed by SthapnaCorp on your behalf');
         await query("UPDATE leads SET status = CASE WHEN status = 'new' THEN 'contacted' ELSE status END, notes = TRIM(BOTH E'\n' FROM COALESCE(notes, '') || E'\n' || $1) WHERE id = $2",
           ['Converted to order ' + row.ref, lead.id]);
+        // Handled by the SthapnaCorp team straight away (the admin panel's default), or matched to an expert.
+        if (b.in_house) {
+          const next = row.quote_amount != null ? 'quoted' : 'accepted';
+          await query('UPDATE orders SET provider_id = NULL, status = $1, accepted_at = NOW(), assigned_at = NULL, commission_pct = 0 WHERE id = $2', [next, row.id]);
+          await M.addEvent(row.id, 'admin', 'status', `The ${M.IN_HOUSE_NAME} is handling your request and will share a quote here shortly.`);
+          await M.clientEmail(row, `Request ${row.ref} received: ${svc.name}`, 'We have your request', `
+            <p>Hi ${e(M.firstName(lead.name))}, as discussed, we have placed your request for <strong>${e(svc.name)}</strong> on SthapnaCorp.</p>
+            <p>The ${M.IN_HOUSE_NAME} is handling it. You will see the quote on your request page, where you can also message us, share documents and follow every step.</p>`);
+          return res.status(200).json({ ok: true, id: row.id, ref: row.ref, in_house: true });
+        }
         const pro = await M.allocate(row.id, 'admin', { notify: false });
         await M.clientEmail(row, `Request ${row.ref} received: ${svc.name}`, 'We have your request', `
           <p>Hi ${e(M.firstName(lead.name))}, as discussed, we have placed your request for <strong>${e(svc.name)}</strong> on SthapnaCorp.</p>
           <p>We are matching it with an appropriate service specialist. You can chat with them, share documents, see the price and pay on your request page.</p>`);
-        return res.status(200).json({ ok: true, ref: row.ref, assigned_to: pro ? pro.name : null });
+        return res.status(200).json({ ok: true, id: row.id, ref: row.ref, assigned_to: pro ? pro.name : null });
       }
       const id = Number(b.order_id);
       const o = (await query('SELECT * FROM orders WHERE id = $1', [id])).rows[0];
