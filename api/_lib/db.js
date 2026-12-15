@@ -213,6 +213,15 @@ CREATE TABLE IF NOT EXISTS licence_reminders (
   sent_days   INT[] NOT NULL DEFAULT '{}'
 );
 CREATE INDEX IF NOT EXISTS licence_reminders_due ON licence_reminders (expires_on) WHERE active;
+CREATE TABLE IF NOT EXISTS site_events (
+  id      SERIAL PRIMARY KEY,
+  at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  kind    TEXT NOT NULL,
+  page    TEXT,
+  label   TEXT,
+  source  TEXT
+);
+CREATE INDEX IF NOT EXISTS site_events_at ON site_events (at);
 `;
 const MIGRATE_V2 = process.env.VERCEL_ENV === 'production';
 

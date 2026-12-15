@@ -39,7 +39,25 @@
     if (CONFIG.adsId) window.gtag('config', CONFIG.adsId);
   }
   function track(name, params) { if (window.gtag) window.gtag('event', name, params || {}); }
+  // Counts clicks on WhatsApp, call and quote buttons, and forms sent, in SthapnaCorp's own
+  // database for the admin panel. No name, number or IP is sent.
+  function count(kind, label) {
+    try {
+      var body = JSON.stringify({ event: kind, page: location.pathname, label: String(label || '').slice(0, 120), source: getUtm() });
+      if (navigator.sendBeacon && navigator.sendBeacon('/api/leads', new Blob([body], { type: 'application/json' }))) return;
+      fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: body, keepalive: true }).catch(function () {});
+    } catch (e) { /* never block the visitor */ }
+  }
+  window.SCCount = count;
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a) return;
+    var h = a.getAttribute('href') || '';
+    if (h.indexOf('tel:') === 0) count('call', a.textContent.trim());
+    else if (/^\/order(\?|$)/.test(h) || h === '#quote') count('quote_click', (a.textContent.trim() + ' ' + h).slice(0, 120));
+  }, true);
   function trackLead(kind) {
+    count('form_sent', kind);
     track('generate_lead', { lead_type: kind });
     if (CONFIG.adsId && CONFIG.adsLeadLabel) track('conversion', { send_to: CONFIG.adsId + '/' + CONFIG.adsLeadLabel });
   }
@@ -59,7 +77,7 @@
     a.href = waUrl(text);
     a.target = '_blank';
     a.rel = 'noopener';
-    a.addEventListener('click', function () { track('contact_whatsapp', { label: text.slice(0, 80) }); });
+    a.addEventListener('click', function () { count('whatsapp', text); track('contact_whatsapp', { label: text.slice(0, 80) }); });
   });
 
   // ── mobile menu ──
@@ -95,6 +113,12 @@
   function renderTop() {
     headline = D.headline(today, 5);
     var bar = $('#dbar .wrap');
+    // Sthapna Setu pages are about licences, not company filings: show a licence note there.
+    if (bar && document.body.hasAttribute('data-setu')) {
+      bar.innerHTML = '<span><strong>Licence renewal coming up?</strong> Free email reminders 60, 30 and 7 days before it expires.</span><a href="/setu/renewal-reminders">Set a reminder →</a>';
+      $('#dbar').hidden = false;
+      bar = null;
+    }
     if (bar) $('#dbar').hidden = !headline.length;
     if (bar && headline.length) {
       var first = headline[0];
@@ -330,7 +354,7 @@
     hcForm.addEventListener('change', renderHc);
     renderHc();
     var hcWa = $('#hc-wa');
-    if (hcWa) { hcWa.target = '_blank'; hcWa.rel = 'noopener'; hcWa.addEventListener('click', function () { track('contact_whatsapp', { label: 'health check' }); }); }
+    if (hcWa) { hcWa.target = '_blank'; hcWa.rel = 'noopener'; hcWa.addEventListener('click', function () { count('whatsapp', 'health check'); track('contact_whatsapp', { label: 'health check' }); }); }
   }
 
   // ── "enquire about this" buttons fill the contact form ──

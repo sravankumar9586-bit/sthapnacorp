@@ -51,6 +51,7 @@ function demoApi(url, method) {
   const p = u.pathname, q = u.searchParams;
   let out = null;
   if (p === '/api/status') out = D.status;
+  else if (p === '/api/leads' && q.get('events')) out = { ready: true, kinds: [{ kind: 'whatsapp', d7: 6, d30: 19 }, { kind: 'call', d7: 2, d30: 7 }, { kind: 'quote_click', d7: 9, d30: 31 }, { kind: 'form_sent', d7: 1, d30: 4 }], pages: [{ page: '/', n: 22 }, { page: '/setu/shops-establishments', n: 9 }, { page: '/setu/gst-registration', n: 7 }] };
   else if (p === '/api/leads') out = D.leads;
   else if (p === '/api/orders') out = q.get('id') ? (D.chat && D.chat[q.get('id')]) || { events: [], messages: [], files: [] } : D.orders;
   else if (p === '/api/services' && q.get('setu')) out = D.setu;
@@ -131,6 +132,7 @@ async function refreshAll() {
     api('/api/services?setu=1&action=admin').then((j) => { S.setu = j; }),
     api('/api/updates').then((j) => { S.dues = j; }),
     api('/api/status').then((j) => { S.health = j; showHealth(); }),
+    api('/api/leads?events=1').then((j) => { S.events = j; }),
     api('/api/providers').then((j) => { S.pros = j.providers || []; S.cats = j.categories || []; }),
   ]);
   const bad = res.filter((r) => r.status === 'rejected');
@@ -217,6 +219,21 @@ function renderHome() {
   $('home-body').innerHTML = groups.length
     ? groups.map((g) => `<div class="group"><h2>${g[0]}</h2><div class="list">${g[1]}</div></div>`).join('')
     : '<div class="empty good">Nothing is waiting on you right now.</div>' + homeRecent();
+  renderClicks();
+}
+// Clicks on WhatsApp, call and quote buttons, and forms sent, counted by the website itself.
+function renderClicks() {
+  const box = $('home-clicks'), ev = S.events;
+  if (!box) return;
+  if (!ev || !ev.ready) { box.hidden = true; return; }
+  const by = {}; (ev.kinds || []).forEach((k) => { by[k.kind] = k; });
+  const row = (k, label) => { const x = by[k] || { d7: 0, d30: 0 }; return `<tr><td>${label}</td><td>${x.d7}</td><td>${x.d30}</td></tr>`; };
+  const pages = (ev.pages || []).map((p) => `<li>${esc(p.page)} <span class="muted">${p.n}</span></li>`).join('');
+  box.innerHTML = `<h2>Enquiry clicks on the website</h2><div class="card"><table class="clicks"><thead><tr><th></th><th>7 days</th><th>30 days</th></tr></thead><tbody>` +
+    row('quote_click', 'Get a quote buttons') + row('whatsapp', 'WhatsApp') + row('call', 'Call') + row('form_sent', 'Forms sent') +
+    `</tbody></table>` + (pages ? `<div class="sub" style="margin-top:10px">Pages with the most clicks (30 days)</div><ul class="small clicks-pages">${pages}</ul>` : '') +
+    `<div class="sub">Counts include your own clicks on the live site. Forms sent also appear under Enquiries or Orders.</div></div>`;
+  box.hidden = false;
 }
 function homeRecent() {
   const live = S.orders.filter((o) => ['quoted', 'in_progress', 'assigned'].includes(o.status)).length;

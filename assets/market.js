@@ -153,6 +153,7 @@
         details: (f.advise && f.advise.checked ? '[Customer is not sure this is the right service: please confirm with them first.]\n' : '') + f.details.value, city: f.city.value, name: f.name.value, mobile: f.mobile.value, email: f.email.value,
         company: f.company.value, website: f.website.value, page: location.pathname, utm: utm(),
       }).then(function (j) {
+        if (window.SCCount) window.SCCount('form_sent', 'order: ' + (picked ? picked.slug : 'other'));
         track('generate_lead', { method: 'order', service: picked ? picked.slug : 'other' });
         if (j.url) { location.href = j.url + '&new=1'; return; }
         msg(m, 'ok', 'Thank you. We have your request and will contact you within one working day.');

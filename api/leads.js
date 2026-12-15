@@ -3,11 +3,27 @@ const mail = require('./_lib/mail');
 const { isAdmin } = require('./_lib/auth');
 
 const STATUSES = ['new', 'contacted', 'quoted', 'won', 'lost'];
+const EVENTS = ['whatsapp', 'call', 'quote_click', 'form_sent'];
 
 function clean(v, max) { return String(v == null ? '' : v).trim().slice(0, max); }
 
 module.exports = async function (req, res) {
   try {
+    if (req.method === 'POST' && req.body && req.body.event) {
+      // Clicks on WhatsApp, call and quote buttons, and forms sent: counted for the admin panel.
+      // No name, number or IP is stored.
+      const b = req.body;
+      const kind = clean(b.event, 30);
+      if (!EVENTS.includes(kind)) return res.status(400).json({ error: 'Unknown event' });
+      if (process.env.VERCEL_ENV !== 'production') return res.status(200).json({ ok: true, demo: true });
+      const ua = String(req.headers['user-agent'] || '');
+      if (/bot|crawl|spider|slurp|preview|headless|lighthouse/i.test(ua)) return res.status(200).json({ ok: true });
+      const src = b.source && typeof b.source === 'object' ? clean(b.source.utm_source || b.source.ref || '', 60) : '';
+      await query('INSERT INTO site_events (kind, page, label, source) VALUES ($1,$2,$3,$4)',
+        [kind, clean(b.page, 200) || null, clean(b.label, 120) || null, src || null]);
+      return res.status(200).json({ ok: true });
+    }
+
     if (req.method === 'POST') {
       const b = req.body || {};
       if (b.website) return res.status(200).json({ ok: true }); // honeypot: bots fill hidden fields
@@ -84,6 +100,21 @@ module.exports = async function (req, res) {
     }
 
     if (!isAdmin(req)) return res.status(401).json({ error: 'Unauthorized' });
+
+    if (req.method === 'GET' && req.query.events) {
+      if (process.env.VERCEL_ENV !== 'production') return res.status(200).json({ ready: false, kinds: [], pages: [] });
+      try {
+        const k = await query(`SELECT kind,
+            COUNT(*) FILTER (WHERE at > NOW() - INTERVAL '7 days')::int AS d7,
+            COUNT(*) FILTER (WHERE at > NOW() - INTERVAL '30 days')::int AS d30
+          FROM site_events GROUP BY kind`);
+        const p = await query(`SELECT page, COUNT(*)::int AS n FROM site_events
+          WHERE at > NOW() - INTERVAL '30 days' AND page IS NOT NULL GROUP BY page ORDER BY n DESC LIMIT 8`);
+        return res.status(200).json({ ready: true, kinds: k.rows, pages: p.rows });
+      } catch (e) {
+        return res.status(200).json({ ready: false, kinds: [], pages: [] });
+      }
+    }
 
     if (req.method === 'GET') {
       const r = await query('SELECT * FROM leads ORDER BY created_at DESC LIMIT 1000');

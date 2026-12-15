@@ -60,6 +60,36 @@
       "source": "/deadline",
       "destination": "/annual-filing-deadline",
       "permanent": false
+    },
+    {
+      "source": "/services/gst-registration",
+      "destination": "/setu/gst-registration",
+      "permanent": true
+    },
+    {
+      "source": "/services/gst-registration.html",
+      "destination": "/setu/gst-registration",
+      "permanent": true
+    },
+    {
+      "source": "/services/fssai-registration",
+      "destination": "/setu/fssai-registration",
+      "permanent": true
+    },
+    {
+      "source": "/services/fssai-registration.html",
+      "destination": "/setu/fssai-registration",
+      "permanent": true
+    },
+    {
+      "source": "/services/registrations-licences-hyderabad",
+      "destination": "/setu/telangana",
+      "permanent": true
+    },
+    {
+      "source": "/services/registrations-licences-hyderabad.html",
+      "destination": "/setu/telangana",
+      "permanent": true
     }
   ]
 }

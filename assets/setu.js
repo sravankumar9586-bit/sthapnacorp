@@ -85,6 +85,55 @@
     });
     if (preset && qs('st')) f.dispatchEvent(new Event('submit', { cancelable: true }));
   }
+
+  // ----- Written quote first: works today, with or without a listed provider -----
+  function quoteFirst() {
+    var finder = $('#setu-find'); if (!finder || $('#quote')) return;
+    var preset = finder.getAttribute('data-service') || qs('s'), st = qs('st') || finder.getAttribute('data-state') || '';
+    var box = document.createElement('div');
+    box.className = 'panel setu-qf'; box.id = 'quote';
+    box.innerHTML = '<h2>Get a written quote in one working day</h2>' +
+      '<p>Tell us what you need and where. We call you within one working day (Mon to Sat, 10 am to 7 pm) with a written quote, from the SthapnaCorp team or a checked provider near you. No obligation: nothing is payable until you accept.</p>' +
+      '<form novalidate aria-label="Ask for a written quote"><div class="setu-fields2">' +
+      '<div class="field"><label for="q-svc">Registration or licence</label><select class="input" id="q-svc" name="service">' + opts(SVC_OPTS.concat([['not-sure', 'Not sure, help me choose']]), preset, 'Choose') + '</select></div>' +
+      '<div class="field"><label for="q-state">Your state</label><select class="input" id="q-state" name="state">' + opts(S.STATES, st, 'Choose your state') + '</select></div>' +
+      '<div class="field"><label for="q-city">City or town</label><input class="input" id="q-city" name="city" maxlength="60" autocomplete="address-level2"></div>' +
+      '<div class="field"><label for="q-name">Your name</label><input class="input" id="q-name" name="name" maxlength="100" autocomplete="name" required></div>' +
+      '<div class="field"><label for="q-mobile">Mobile or WhatsApp number</label><input class="input" id="q-mobile" name="mobile" type="tel" maxlength="20" autocomplete="tel" required></div>' +
+      '<div class="field setu-qf-go"><button class="btn btn-gold" type="submit">Get my written quote</button></div></div>' +
+      '<div class="hp" aria-hidden="true"><input name="website" tabindex="-1" autocomplete="off"></div>' +
+      '<p class="small muted">We use your number only for this request, and never ask for passwords or OTPs.</p><div class="form-msg" role="status"></div></form>';
+    finder.parentNode.insertBefore(box, finder);
+    var or = document.createElement('h2');
+    or.className = 'setu-or'; or.textContent = 'Or look for a checked provider yourself';
+    finder.parentNode.insertBefore(or, finder);
+    var f = box.querySelector('form');
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var m = f.querySelector('.form-msg'), btn = f.querySelector('button');
+      var key = f.service.value, name = f.name.value.trim(), mobile = f.mobile.value.trim(), city = f.city.value.trim();
+      if (!key) return msg(m, 'Choose the registration or licence, or "Not sure".');
+      if (!f.state.value) return msg(m, 'Choose your state.');
+      if (!name) return msg(m, 'Please enter your name.');
+      if (mobile.replace(/\D/g, '').length < 10) return msg(m, 'Please enter a 10-digit mobile number.');
+      var label = key === 'not-sure' ? 'help choosing licences' : svc(key), place = (city ? city + ', ' : '') + f.state.value;
+      var utm = {}; try { utm = JSON.parse(sessionStorage.getItem('sc_utm') || '{}'); } catch (x) { /* storage blocked */ }
+      btn.disabled = true; msg(m, 'Sending…', true);
+      fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        name: name, mobile: mobile, website: f.website.value, service: 'Sthapna Setu: ' + (key === 'not-sure' ? 'not sure which licence' : svc(key)),
+        message: 'Written quote wanted for ' + label + ' in ' + place + '.', page: location.pathname, utm: utm
+      }) }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.error || '');
+          if (window.SCCount) window.SCCount('form_sent', 'setu quote: ' + key);
+          msg(m, 'Thanks, ' + name.split(' ')[0] + '. We will call you on ' + mobile + ' within one working day about ' + label + ' in ' + place + '.' + (res.j.demo ? ' (Preview: nothing was saved or sent.)' : ''), true);
+          f.name.value = ''; f.mobile.value = '';
+        })
+        .catch(function (err) { msg(m, (err && err.message ? err.message + ' ' : '') + 'Your request did not go through. Please call +91 86861 45656 or WhatsApp us.'); })
+        .then(function () { btn.disabled = false; });
+    });
+    if (location.hash === '#quote') box.scrollIntoView();
+  }
   // When no checked provider covers an area yet, keep the request: it goes to SthapnaCorp's enquiries.
   function askForm(f, s, p) {
     if (!f) return;
@@ -467,7 +516,7 @@
     });
   }
 
-  if (page === 'hub' || page === 'service') finder();
+  if (page === 'hub' || page === 'service') { quoteFirst(); finder(); }
   if (page === 'provider') profile();
   if (page === 'request') requestPage();
   if (page === 'partner') partnerPage();

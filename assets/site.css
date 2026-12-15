@@ -862,3 +862,17 @@ textarea.input{min-height:104px;resize:vertical}
   .ph-help-box{padding:18px}
   .ph-trust{gap:4px 16px}
 }
+/* Sthapna Setu: written quote first */
+.setu-qf{border-top:4px solid var(--gold,#C9A84C);margin-bottom:26px}
+.setu-qf h2{font-size:24px;margin-bottom:6px}
+.setu-qf p{color:var(--ink2)}
+.setu-qf .setu-fields2{grid-template-columns:repeat(3,minmax(0,1fr))}
+.setu-qf-go{display:flex;align-items:flex-end}.setu-qf-go .btn{width:100%;height:46px}
+.setu-or{font-size:17px;color:var(--ink2);font-weight:600;margin:0 0 10px}
+@media (max-width:860px){.setu-qf .setu-fields2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.setu-qf .setu-fields2{grid-template-columns:minmax(0,1fr)}.setu-qf h2{font-size:21px}}
+/* phones: keep the quote / WhatsApp / call bar above the app bar */
+@media (max-width:700px){
+  body:has(.app-bar) .mobile-bar{bottom:calc(57px + env(safe-area-inset-bottom,0px));padding-bottom:8px;padding-top:8px;box-shadow:none}
+  body:has(.app-bar):has(.mobile-bar){padding-bottom:calc(122px + env(safe-area-inset-bottom,0px))}
+}

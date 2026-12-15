@@ -177,3 +177,5 @@ details[open]>summary::before{content:"− "}
   .svc-row{grid-template-columns:1fr 1fr}.svc-row .nm{grid-column:1/-1}
   .toast{bottom:calc(var(--bar) + 16px)}
 }
+.clicks{width:100%;border-collapse:collapse;font-size:14px}.clicks th,.clicks td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}.clicks th:first-child,.clicks td:first-child{text-align:left}.clicks-pages{margin:6px 0 8px;padding-left:18px}
+#home-clicks{margin-top:22px}
