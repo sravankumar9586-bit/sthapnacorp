@@ -331,7 +331,7 @@
         action = '<div class="action-card"><div class="label">Quote accepted</div><div class="big">' + rupees(o.price) + '</div><p>SthapnaCorp will send you a payment link shortly. Work starts as soon as it is paid.</p></div>';
       } else if (o.can.rate) {
         action = '<div class="action-card"><div class="label">How was ' + (o.expert && o.expert.in_house ? 'our service' : 'your expert') + '?</div><div class="rate" id="rate">' + [1, 2, 3, 4, 5].map(function (n) { return '<button type="button" data-star="' + n + '" aria-label="' + n + ' stars">☆</button>'; }).join('') + '</div>' +
-          '<textarea class="input" id="review" rows="2" maxlength="1000" placeholder="Anything you want to tell us (optional)"></textarea><button class="btn btn-navy" id="rate-btn" style="margin-top:10px">Submit rating</button></div>';
+          '<textarea class="input" id="review" rows="2" maxlength="1000" placeholder="Anything you want to tell us (optional)"></textarea><button class="btn btn-navy" id="rate-btn" style="margin-top:10px">Submit rating</button><p class="small muted" style="margin-top:10px">Your rating stays on SthapnaCorp. If you were happy, we will also show a link to review us on Google.</p></div>';
       } else if (o.rating) {
         action = '<div class="action-card soft"><div>You rated this request <span class="stars">' + stars(o.rating) + '</span>. Thank you!' +
           (o.rating >= 4 ? '<br><a class="btn btn-gold btn-sm" style="margin-top:8px" href="https://g.page/r/CeqE5ELs1IReEBM/review" target="_blank" rel="noopener">Review SthapnaCorp on Google</a>' : '') + '</div></div>';

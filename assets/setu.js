@@ -240,7 +240,7 @@
         '<button class="btn btn-navy btn-lg" data-act="accept">Accept the quote</button> <button class="btn btn-line" data-act="decline">Decline</button>';
       if (r.status === 'accepted') act = '<p>You accepted on ' + date(r.accepted_at) + '. ' + esc(p.business_name) + ' will contact you. Customer care: ' + esc(p.customer_care || '') + '.</p><button class="btn btn-line" data-act="confirm">The work is finished</button>';
       if (r.status === 'delivered') act = '<p>' + esc(p.business_name) + ' says the work is done. Please confirm once you have what you need.</p><button class="btn btn-navy" data-act="confirm">Yes, it is finished</button>';
-      if (r.status === 'done') act = r.rating ? '<p>You rated this job ' + stars(r.rating) + (r.rating_status === 'held' ? ' (we are reviewing this rating before it is shown)' : '') + '. Thank you.</p>' :
+      if (r.status === 'done') act = r.rating ? '<p>You rated this job ' + stars(r.rating) + (r.rating_status === 'held' ? ' (we are reviewing this rating before it is shown)' : '') + '. Thank you.</p>' + (r.rating >= 4 && r.rating_status !== 'held' ? '<p class="setu-greview">Glad it went well. A short Google review helps other businesses find Sthapna Setu. <a class="btn btn-gold btn-sm" href="https://g.page/r/CeqE5ELs1IReEBM/review" target="_blank" rel="noopener">Review us on Google</a></p>' : '') :
         '<form class="panel setu-rateform" id="setu-rate"><h3>How did ' + esc(p.business_name) + ' do?</h3><div class="setu-pick">' + [1, 2, 3, 4, 5].map(function (n) { return '<label><input type="radio" name="rating" value="' + n + '"> ' + n + ' ★</label>'; }).join('') + '</div>' +
         '<div class="field"><label for="r-text">A few words for other customers (optional)</label><textarea class="input" id="r-text" name="review" rows="3" maxlength="1000"></textarea></div><button class="btn btn-navy" type="submit">Post my rating</button><div class="form-msg" role="status"></div></form>';
       box.innerHTML = '<div class="setu-reqhead"><div><span class="muted small">Reference ' + esc(r.ref) + '</span><h2 class="setu-h">' + esc(svc(r.service)) + ' · ' + esc(r.city ? r.city + ', ' : '') + esc(r.state) + '</h2></div><span class="pill cool">' + esc(r.label) + '</span></div>' +
@@ -422,6 +422,12 @@
     { key: 'pollution-consent', acts: ['factory'], why: 'Consent to establish and consent to operate from the state pollution board.' },
     { key: 'fire-noc', acts: ['factory', 'building'], why: 'Buildings above the height or size your state sets, and places with many visitors.' },
     { key: 'peso-licence', acts: ['fuel'], why: 'Storing petroleum, gas cylinders or explosives above the set quantities.' },
+    { key: 'agri-input-licence', acts: ['agri'], why: 'Each of seeds, fertilisers and pesticides needs its own dealer licence from the state agriculture department.' },
+    { key: 'legal-metrology', acts: ['packed'], why: 'Packers and importers of pre-packed goods register; dealers and repairers of weighing scales need a licence.' },
+    { key: 'epr-registration', acts: ['packed'], why: 'Producers, importers and brand owners of plastic packaging, electronics or batteries register on the CPCB portal.' },
+    { key: 'rcmc-registration', acts: ['trade'], why: 'Exporters claiming Foreign Trade Policy benefits need membership of the council for their product.' },
+    { key: 'factory-licence', acts: ['factory'], why: 'Factories above the worker count your state sets need plan approval and a licence from the factories department.' },
+    { key: 'clinical-establishment', acts: ['clinic'], why: 'Clinics, labs, diagnostic centres and nursing homes register with the state or district health authority.' },
   ];
   function packPage() {
     var f = $('#setu-pack'); if (!f) return;
