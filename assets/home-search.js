@@ -48,6 +48,34 @@
     ['Factory licence', '/setu/factory-licence', 'factory licence license plan approval factories act inspector of factories osh code manufacturing unit', 'Checked providers'],
     ['Clinical establishment registration', '/setu/clinical-establishment', 'clinical establishment registration clinic hospital nursing home diagnostic centre lab laboratory health registration kpme', 'Checked providers'],
     ['Which licences do I need?', '/setu/licence-finder', 'licence finder which need all licences', 'Free tool'],
+    ['Which FSSAI licence do I need?', '/setu/fssai-licence-checker', 'fssai food licence checker basic state central which', 'Free tool'],
+    ['Do I need GST registration?', '/setu/gst-registration-checker', 'gst registration need checker limit threshold turnover', 'Free tool'],
+    ['FSSAI registration documents: the 2026 checklist', '/guides/fssai-registration-documents', 'fssai registration documents', 'Guide'],
+    ['FSSAI basic registration, state licence or central licence?', '/guides/fssai-basic-state-central-licence', 'fssai basic state central licence', 'Guide'],
+    ['Shop act registration and renewal, state by state', '/guides/shop-act-registration-by-state', 'shop act registration by state', 'Guide'],
+    ['Trade licence: documents and how to apply', '/guides/trade-licence-documents', 'trade licence documents', 'Guide'],
+    ['GST registration documents and process', '/guides/gst-registration-documents', 'gst registration documents', 'Guide'],
+    ['Which states levy professional tax?', '/guides/professional-tax-states', 'professional tax states', 'Guide'],
+    ['Import Export Code (IEC): documents, steps and the yearly update', '/guides/iec-registration-guide', 'iec registration guide', 'Guide'],
+    ['Fire NOC: when your business needs one', '/guides/fire-noc-when-needed', 'fire noc when needed', 'Guide'],
+    ['Trade licence in Bengaluru', '/setu/trade-licence-bengaluru', 'trade licence bengaluru bangalore', 'Checked providers'],
+    ['Shop act registration in Bengaluru', '/setu/shops-establishments-bengaluru', 'shops establishments bengaluru bangalore gumasta shop act', 'Checked providers'],
+    ['FSSAI registration and licence in Bengaluru', '/setu/fssai-registration-bengaluru', 'fssai registration bengaluru bangalore', 'Checked providers'],
+    ['Trade licence in Mumbai', '/setu/trade-licence-mumbai', 'trade licence mumbai', 'Checked providers'],
+    ['Shop act registration in Mumbai', '/setu/shops-establishments-mumbai', 'shops establishments mumbai gumasta shop act', 'Checked providers'],
+    ['FSSAI registration and licence in Mumbai', '/setu/fssai-registration-mumbai', 'fssai registration mumbai', 'Checked providers'],
+    ['Trade licence in Delhi', '/setu/trade-licence-delhi', 'trade licence delhi', 'Checked providers'],
+    ['Shop act registration in Delhi', '/setu/shops-establishments-delhi', 'shops establishments delhi gumasta shop act', 'Checked providers'],
+    ['FSSAI registration and licence in Delhi', '/setu/fssai-registration-delhi', 'fssai registration delhi', 'Checked providers'],
+    ['Trade licence in Chennai', '/setu/trade-licence-chennai', 'trade licence chennai', 'Checked providers'],
+    ['Shop act registration in Chennai', '/setu/shops-establishments-chennai', 'shops establishments chennai gumasta shop act', 'Checked providers'],
+    ['FSSAI registration and licence in Chennai', '/setu/fssai-registration-chennai', 'fssai registration chennai', 'Checked providers'],
+    ['Trade licence in Hyderabad', '/setu/trade-licence-hyderabad', 'trade licence hyderabad', 'Checked providers'],
+    ['Shop act registration in Hyderabad', '/setu/shops-establishments-hyderabad', 'shops establishments hyderabad gumasta shop act', 'Checked providers'],
+    ['FSSAI registration and licence in Hyderabad', '/setu/fssai-registration-hyderabad', 'fssai registration hyderabad', 'Checked providers'],
+    ['Trade licence in Pune', '/setu/trade-licence-pune', 'trade licence pune', 'Checked providers'],
+    ['Shop act registration in Pune', '/setu/shops-establishments-pune', 'shops establishments pune gumasta shop act', 'Checked providers'],
+    ['FSSAI registration and licence in Pune', '/setu/fssai-registration-pune', 'fssai registration pune', 'Checked providers'],
     ['Licence renewal reminders', '/setu/renewal-reminders', 'renewal renew reminder expiry licence', 'Free tool'],
     ['Compliance health check', '/tools#health-check', 'health check penalty review', 'Free tool'],
     ['Compliance calendar and reminders', '/tools#calendar', 'calendar due date dates deadline reminder', 'Free tool'],
@@ -55,7 +83,7 @@
     ['AOC-4 and MGT-7 due dates', '/annual-filing-deadline', 'aoc 4 mgt 7 due date deadline', 'Guide'],
     ['DIR-3 KYC new rules', '/guides/dir-3-kyc-2026', 'dir 3 kyc director', 'Guide']
   ];
-  var STATES = ['Andhra Pradesh', 'Delhi', 'Gujarat', 'Karnataka', 'Maharashtra', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'];
+  var STATES = ['Andhra Pradesh', 'Delhi', 'Gujarat', 'Haryana', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'West Bengal'];
   STATES.forEach(function (s) { PAGES.push(['Licences in ' + s, '/setu/' + s.toLowerCase().replace(/ /g, '-'), s + ' state licences', 'Checked providers']); });
   var CITIES = [['Bengaluru', 'bangalore', 'bangalore'], ['Mumbai and Pune', 'mumbai', 'pune'], ['Delhi NCR', 'delhi', 'noida gurgaon gurugram ncr'], ['Chennai', 'chennai', ''], ['Hyderabad', 'hyderabad', ''], ['Kolkata', 'kolkata', ''], ['Ahmedabad', 'ahmedabad', ''], ['Andhra Pradesh', 'andhra-pradesh', 'vijayawada visakhapatnam vizag guntur']];
   CITIES.forEach(function (c) { PAGES.push(['Company registration in ' + c[0], '/services/company-registration-' + c[1], 'company registration ' + c[0] + ' ' + c[2], 'Service']); });

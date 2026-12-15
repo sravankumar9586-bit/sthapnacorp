@@ -42,7 +42,7 @@
     var preset = f.getAttribute('data-service') || qs('s');
     f.service.innerHTML = opts(SVC_OPTS, preset, 'Choose a registration or licence');
     f.state.innerHTML = opts(S.STATES, qs('st') || f.getAttribute('data-state') || '', 'Choose your state');
-    if (qs('c')) f.city.value = qs('c');
+    if (qs('c') || f.getAttribute('data-city')) f.city.value = qs('c') || f.getAttribute('data-city');
     function hint() {
       var s = S.service(f.service.value), h = $('#setu-level');
       if (!h) return;
@@ -86,6 +86,23 @@
     if (preset && qs('st')) f.dispatchEvent(new Event('submit', { cancelable: true }));
   }
 
+  // ----- Invite providers: shown on the hub and every licence or state page -----
+  function providerOffer() {
+    var anchor = $('.benefits'); if (!anchor || $('#setu-offer')) return;
+    var sec = anchor.closest('section') || anchor;
+    var free = new Date() < new Date('2027-04-01T00:00:00+05:30');
+    var preset = ($('#setu-find') && $('#setu-find').getAttribute('data-service')) || '';
+    var what = preset ? 'Do you do ' + svc(preset) + ' work?' : 'Do you handle registrations and licences for businesses?';
+    var band = document.createElement('section');
+    band.className = 'section setu-offer'; band.id = 'setu-offer';
+    band.innerHTML = '<div class="wrap"><div class="panel setu-offer-in"><div>' +
+      '<h2>' + what + ' List your business on Sthapna Setu</h2>' +
+      '<p>' + (free ? '<strong>Free to join, and no fee on jobs for your first 3 months</strong> if you apply by 31 March 2027. ' : '<strong>Free to join.</strong> ') +
+      'Customers near you ask for written quotes, and they pay you directly. We check every provider before listing.</p></div>' +
+      '<a class="btn btn-gold" href="/setu/join">' + (free ? 'List my business free' : 'List my business') + '</a></div></div>';
+    sec.parentNode.insertBefore(band, sec.nextSibling);
+  }
+
   // ----- Written quote first: works today, with or without a listed provider -----
   function quoteFirst() {
     var finder = $('#setu-find'); if (!finder || $('#quote')) return;
@@ -108,6 +125,7 @@
     or.className = 'setu-or'; or.textContent = 'Or look for a checked provider yourself';
     finder.parentNode.insertBefore(or, finder);
     var f = box.querySelector('form');
+    if (qs('c') || finder.getAttribute('data-city')) f.city.value = qs('c') || finder.getAttribute('data-city');
     f.addEventListener('submit', function (e) {
       e.preventDefault();
       var m = f.querySelector('.form-msg'), btn = f.querySelector('button');
@@ -522,7 +540,7 @@
     });
   }
 
-  if (page === 'hub' || page === 'service') { quoteFirst(); finder(); }
+  if (page === 'hub' || page === 'service') { quoteFirst(); finder(); providerOffer(); }
   if (page === 'provider') profile();
   if (page === 'request') requestPage();
   if (page === 'partner') partnerPage();

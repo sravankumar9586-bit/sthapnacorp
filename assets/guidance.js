@@ -179,7 +179,7 @@
       a: [['startup-india-recognition', 'you are an innovative startup seeking DPIIT tax and IP benefits']] },
     'import-export-code-iec': { g: 'licences', b: 'Anyone importing or exporting goods, and service exporters claiming export benefits.',
       a: [['export-registrations', 'you also need an RCMC from an export promotion council'], ['lut-for-exports', 'you need to export without paying IGST']] },
-    'fssai-registration-and-licences': { g: 'licences', b: 'Anyone making, packing, storing, selling or delivering food: basic registration up to ₹12 lakh turnover, state licence up to ₹20 crore, central licence above that or for importers.',
+    'fssai-registration-and-licences': { g: 'licences', b: 'Anyone making, packing, storing, selling or delivering food: basic registration up to ₹1.5 crore turnover, state licence up to ₹50 crore, central licence above that or for importers.',
       a: [] },
     'startup-india-recognition': { g: 'licences', b: 'Companies, LLPs and registered partnerships under 10 years old with turnover below ₹100 crore, working on an innovative product, process or service: DPIIT recognition for tax, IP and tender benefits.',
       a: [['msme-udyam-registration', 'your business is not innovation-led but you want MSME benefits']] },
